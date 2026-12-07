@@ -18,11 +18,17 @@ public class PageAdapter extends RecyclerView.Adapter<PageAdapter.VH> {
         void onPage(Page page);
     }
 
-    private final List<Page> data = new ArrayList<>();
-    private final OnPageClick listener;
+    public interface OnPageLongClick {
+        void onLongPage(Page page);
+    }
 
-    public PageAdapter(OnPageClick listener) {
-        this.listener = listener;
+    private final List<Page> data = new ArrayList<>();
+    private final OnPageClick clickListener;
+    private final OnPageLongClick longClickListener;
+
+    public PageAdapter(OnPageClick clickListener, OnPageLongClick longClickListener) {
+        this.clickListener = clickListener;
+        this.longClickListener = longClickListener;
     }
 
     public void submit(List<Page> pages) {
@@ -57,9 +63,17 @@ public class PageAdapter extends RecyclerView.Adapter<PageAdapter.VH> {
         final Page p = data.get(position);
         h.icon.setText(p.icon);
         h.title.setText(p.title);
-        h.sub.setText(TextUtils.isEmpty(p.desc) ? p.file : p.desc + "  ·  " + p.file);
+        String tail = TextUtils.isEmpty(p.desc) ? p.file : p.desc + "  ·  " + p.file;
+        h.sub.setText(tail);
         h.itemView.setOnClickListener(v -> {
-            if (listener != null) listener.onPage(p);
+            if (clickListener != null) clickListener.onPage(p);
+        });
+        h.itemView.setOnLongClickListener(v -> {
+            if (longClickListener != null) {
+                longClickListener.onLongPage(p);
+                return true;
+            }
+            return false;
         });
     }
 

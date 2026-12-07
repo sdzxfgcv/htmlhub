@@ -34,16 +34,27 @@ const r = await fetch('https://api.example.com/x', { headers: { 'X-Token': 'abc'
 
 ## 添加页面
 
-**方式一：不改包，直接塞进 APK**
+### 方式一：运行时导入（APK 不用动，推荐）
 
-1. 用 MT 管理器 / NP 管理器等「APK 编辑」功能打开 `HTMLHub-x.x-debug.apk`
-2. 进入 `assets/web/`，把你的 `.html` 和配套 `css/js/图片` 拖进去（可建子目录，如 `assets/web/sub/`）
-3. 保存后**重新签名**（v1 + v2 都勾上），再安装
-4. 打开 App，新页面自动出现在首页列表，标题取页面 `<title>`
+1. 打开 App → 右上角「导入」
+2. 选「html 文件」（可多选）或「文件夹」（连同 css/js/图片一起导入）
+3. 导入的页面立刻出现在首页列表，标题取页面 `<title>`
+4. 长按本地页面可删除
 
-> `index.html` 永远排第一；页面按文件名排序，最多递归 4 层子目录。
+文件被复制到 App 私有目录 `files/pages/`，以 `https://appassets.androidplatform.net/local/...`
+加载，因此相对路径、同源 `fetch`、网络桥全都正常。**APK 文件本身一个字节都不变，不需要重签名。**
 
-**方式二：在仓库里加，自动构建**
+### 方式二：塞进 APK（需要重签名）
+
+APK 是签名过的 zip，往 `assets/web/` 里加文件属于改包，改完必须重新签名（v1 + v2），
+签名变了不能覆盖安装，需要先卸载。步骤见下：
+
+1. 用 MT 管理器 / NP 管理器打开 `HTMLHub-x.x-debug.apk`
+2. 进入 `assets/web/`，把 `.html` 和配套资源拖进去（可建子目录）
+3. 保存后重新签名，再安装
+4. 新页面会自动出现（无需改 `pages.json`）
+
+### 方式三：在仓库里加，自动构建
 
 1. 把 `.html` 及其配套 `css/js/图片` 放到 `app/src/main/assets/web/`（可以建子目录）
 2. 提交到 `main`，GitHub Actions 自动重新打包

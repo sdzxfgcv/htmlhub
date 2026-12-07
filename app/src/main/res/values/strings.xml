@@ -1,10 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">HTML 集合</string>
-    <string name="page_count">共 %1$d 个页面 · 点按打开</string>
+    <string name="page_count">共 %1$d 个页面 · 本地导入 %2$d 个</string>
     <string name="loading">正在扫描页面…</string>
-    <string name="empty_hint">assets/web 里还没有页面\n把你的 .html 塞进 APK 的 assets/web/ 即可</string>
+    <string name="empty_hint">还没有页面\n点右上角「导入」选 html 文件或文件夹\n（APK 不需要重新打包）</string>
     <string name="no_app_handle">没有可打开该链接的应用：%1$s</string>
     <string name="menu_refresh">刷新</string>
     <string name="menu_browser">用浏览器打开</string>
+    <string name="import_title">导入</string>
+    <string name="import_files">选择 html 文件（可多选）</string>
+    <string name="import_folder_hint">选择文件夹（含 css/js/图片）</string>
+    <string name="importing">正在导入…</string>
+    <string name="import_done">已导入 %1$d 个文件</string>
+    <string name="import_failed">导入失败：%1$s</string>
+    <string name="delete">删除</string>
+    <string name="delete_confirm">从 App 中删除这个页面？（不会影响原文件）</string>
 </resources>

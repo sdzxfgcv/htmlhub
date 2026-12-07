@@ -33,6 +33,8 @@ import org.json.JSONObject;
 
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.ArrayList;
@@ -63,6 +65,7 @@ public class WebActivity extends AppCompatActivity {
 
     public static final String EXTRA_FILE = "extra_file";
     public static final String EXTRA_TITLE = "extra_title";
+    public static final String EXTRA_SOURCE = "extra_source";
 
     private static final String HOST = "appassets.androidplatform.net";
     private static final String BASE_URL = "https://" + HOST + "/assets/web/";
@@ -105,6 +108,8 @@ public class WebActivity extends AppCompatActivity {
                 .setDomain(HOST)
                 .addPathHandler("/assets/",
                         new ShimPathHandler(new WebViewAssetLoader.AssetsPathHandler(this)))
+                .addPathHandler("/local/",
+                        new ShimPathHandler(new LocalPathHandler()))
                 .build();
 
         WebSettings s = webView.getSettings();
@@ -158,9 +163,13 @@ public class WebActivity extends AppCompatActivity {
             }
         });
 
+        int source = getIntent().getIntExtra(EXTRA_SOURCE, Page.SRC_ASSETS);
         String file = getIntent().getStringExtra(EXTRA_FILE);
         if (file == null || file.isEmpty()) file = "index.html";
-        webView.loadUrl(BASE_URL + file);
+        String url = (source == Page.SRC_LOCAL)
+                ? "https://" + HOST + "/local/" + file
+                : BASE_URL + file;
+        webView.loadUrl(url);
     }
 
     @Override
@@ -208,6 +217,53 @@ public class WebActivity extends AppCompatActivity {
     /* ------------------------------------------------------------------ */
     /* HTML 响应注入 shim                                                   */
     /* ------------------------------------------------------------------ */
+
+    /** 把 files/pages/ 下的用户导入文件映射成 /local/ 下的静态资源。 */
+    private class LocalPathHandler implements WebViewAssetLoader.PathHandler {
+        @Nullable
+        @Override
+        public WebResourceResponse handle(@NonNull String path) {
+            if (path.isEmpty() || path.endsWith("/")) return null;
+            try {
+                File root = LocalStore.root(WebActivity.this);
+                File f = new File(root, path);
+                String rootPath = root.getCanonicalPath();
+                String filePath = f.getCanonicalPath();
+                if (!filePath.startsWith(rootPath + File.separator)) return null;
+                if (!f.isFile()) return null;
+                String name = f.getName().toLowerCase(Locale.ROOT);
+                String mime = mimeOf(name);
+                boolean textual = mime.startsWith("text/") || mime.contains("javascript")
+                        || mime.contains("json") || mime.contains("xml");
+                return new WebResourceResponse(mime, textual ? "UTF-8" : null,
+                        new FileInputStream(f));
+            } catch (Exception e) {
+                return null;
+            }
+        }
+    }
+
+    private static String mimeOf(String name) {
+        if (name.endsWith(".html") || name.endsWith(".htm")) return "text/html";
+        if (name.endsWith(".css")) return "text/css";
+        if (name.endsWith(".js") || name.endsWith(".mjs")) return "application/javascript";
+        if (name.endsWith(".json")) return "application/json";
+        if (name.endsWith(".svg")) return "image/svg+xml";
+        if (name.endsWith(".png")) return "image/png";
+        if (name.endsWith(".jpg") || name.endsWith(".jpeg")) return "image/jpeg";
+        if (name.endsWith(".gif")) return "image/gif";
+        if (name.endsWith(".webp")) return "image/webp";
+        if (name.endsWith(".ico")) return "image/x-icon";
+        if (name.endsWith(".woff2")) return "font/woff2";
+        if (name.endsWith(".woff")) return "font/woff";
+        if (name.endsWith(".ttf")) return "font/ttf";
+        if (name.endsWith(".otf")) return "font/otf";
+        if (name.endsWith(".mp4")) return "video/mp4";
+        if (name.endsWith(".webm")) return "video/webm";
+        if (name.endsWith(".mp3")) return "audio/mpeg";
+        if (name.endsWith(".txt")) return "text/plain";
+        return "application/octet-stream";
+    }
 
     private class ShimPathHandler implements WebViewAssetLoader.PathHandler {
         private final WebViewAssetLoader.PathHandler inner;

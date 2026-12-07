@@ -62,7 +62,7 @@ public final class PageRepo {
                 if (!file.toLowerCase(Locale.ROOT).endsWith(".html")) file = file + ".html";
                 if (map.containsKey(file)) continue;
                 map.put(file, new Page(
-                        file,
+                        Page.SRC_ASSETS, file,
                         o.optString("title", file),
                         o.optString("icon", "📄"),
                         o.optString("desc", "")));
@@ -90,7 +90,7 @@ public final class PageRepo {
             String childRel = relDir.isEmpty() ? name : relDir + "/" + name;
             if (name.toLowerCase(Locale.ROOT).endsWith(".html")) {
                 if (!map.containsKey(childRel)) {
-                    map.put(childRel, new Page(childRel,
+                    map.put(childRel, new Page(Page.SRC_ASSETS, childRel,
                             guessTitle(am, WEB_DIR + "/" + childRel, childRel), "📄", ""));
                 }
             } else {
