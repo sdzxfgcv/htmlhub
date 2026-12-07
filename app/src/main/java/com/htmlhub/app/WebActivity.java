@@ -229,12 +229,13 @@ public class WebActivity extends AppCompatActivity {
                 String html = readAll(resp.getData());
                 String shim = readAssetText("web/_hub_shim.js");
                 String injected = inject(html, shim);
-                WebResourceResponse out = new WebResourceResponse(
+                byte[] bytes = injected.getBytes("UTF-8");
+                return new WebResourceResponse(
                         "text/html", "UTF-8",
-                        new ByteArrayInputStream(injected.getBytes("UTF-8")));
-                out.setStatusCode(resp.getStatusCode());
-                out.setReasonPhrase(resp.getReasonPhrase());
-                return out;
+                        resp.getStatusCode(),
+                        resp.getReasonPhrase() == null ? "OK" : resp.getReasonPhrase(),
+                        resp.getResponseHeaders(),
+                        new ByteArrayInputStream(bytes));
             } catch (Exception e) {
                 return resp;
             }
