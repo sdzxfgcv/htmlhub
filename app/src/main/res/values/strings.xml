@@ -15,4 +15,5 @@
     <string name="import_failed">导入失败：%1$s</string>
     <string name="delete">删除</string>
     <string name="delete_confirm">从 App 中删除这个页面？（不会影响原文件）</string>
+    <string name="page_blank_hint">页面内容为空：可能是脚本报错，或它依赖的 js/css/图片没有一起导入。若是整个文件夹导入仍空白，试试用浏览器打开对照。</string>
 </resources>

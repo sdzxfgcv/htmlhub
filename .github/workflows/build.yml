@@ -42,7 +42,7 @@ jobs:
       - name: Rename and collect output
         run: |
           mkdir -p out
-          cp app/build/outputs/apk/debug/app-debug.apk "out/HTMLHub-1.3-debug.apk"
+          cp app/build/outputs/apk/debug/app-debug.apk "out/HTMLHub-1.4-debug.apk"
           ls -lh out
 
       - name: Upload APK
