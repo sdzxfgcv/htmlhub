@@ -56,6 +56,7 @@
 (function(){
   var hasBridge = typeof window.Android !== 'undefined';
   document.getElementById('v-bridge').textContent = hasBridge ? '已连接' : '不可用';
+  document.getElementById('v-net').textContent = window.__hubShimReady ? '已启用（OkHttp）' : '未启用';
   document.getElementById('v-url').textContent = location.href.replace('https://'+location.host,'');
   document.getElementById('v-app').textContent = hasBridge && Android.appVersion ? Android.appVersion() : '1.0';
   var ua = navigator.userAgent, m = ua.match(/Chrome\/([\d.]+)/);

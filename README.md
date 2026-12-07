@@ -12,6 +12,26 @@
 - 支持 JS ↔ 原生桥接（Toast / 打开页面 / 关闭页面）
 - 深浅色主题自适应
 
+## 联网 / 绕过 CORS
+
+页面里的 `fetch` 和 `XMLHttpRequest` 会被自动劫持到原生 OkHttp 通道（`assets/web/_hub_shim.js`
+在返回 HTML 时自动内联注入 `<head>` 最前面），因此：
+
+- 跨域请求**不受 CORS 限制**，目标服务器不需要返回 `Access-Control-Allow-Origin`
+- 与 WebView 共享 Cookie（登录态接口可直接调）
+- 支持 `https` 与 `http`（已开启混合内容），默认超时 15s/45s，响应上限 8 MB
+- 页面代码无需任何改动，照常 `await fetch(url)`
+
+限制：请求体只支持字符串（`FormData` / `Blob` 会报错，请换成字符串或
+`URLSearchParams`）；页面文件需为 UTF-8 编码。
+
+也可以显式调用原生接口：
+
+```js
+// 等价于 fetch，但一定走原生
+const r = await fetch('https://api.example.com/x', { headers: { 'X-Token': 'abc' } });
+```
+
 ## 添加页面
 
 **方式一：不改包，直接塞进 APK**
