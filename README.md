@@ -14,8 +14,21 @@
 
 ## 添加页面
 
+**方式一：不改包，直接塞进 APK**
+
+1. 用 MT 管理器 / NP 管理器等「APK 编辑」功能打开 `HTMLHub-x.x-debug.apk`
+2. 进入 `assets/web/`，把你的 `.html` 和配套 `css/js/图片` 拖进去（可建子目录，如 `assets/web/sub/`）
+3. 保存后**重新签名**（v1 + v2 都勾上），再安装
+4. 打开 App，新页面自动出现在首页列表，标题取页面 `<title>`
+
+> `index.html` 永远排第一；页面按文件名排序，最多递归 4 层子目录。
+
+**方式二：在仓库里加，自动构建**
+
 1. 把 `.html` 及其配套 `css/js/图片` 放到 `app/src/main/assets/web/`（可以建子目录）
-2. 在 `app/src/main/assets/web/pages.json` 登记标题与图标：
+2. 提交到 `main`，GitHub Actions 自动重新打包
+
+想自定义标题/图标/排序时，把页面登记到 `app/src/main/assets/web/pages.json`（未登记的页面仍然会被自动扫描补在列表后面）：
 
 ```json
 {
@@ -25,10 +38,6 @@
   ]
 }
 ```
-
-3. 提交到 `main`，GitHub Actions 自动重新打包
-
-> `pages.json` 缺失时会自动扫描 `web/` 下所有 `.html`，标题取页面 `<title>`。
 
 ## 下载 APK
 

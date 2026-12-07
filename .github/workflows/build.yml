@@ -42,13 +42,13 @@ jobs:
       - name: Rename and collect output
         run: |
           mkdir -p out
-          cp app/build/outputs/apk/debug/app-debug.apk "out/HTMLHub-1.0-debug.apk"
+          cp app/build/outputs/apk/debug/app-debug.apk "out/HTMLHub-1.1-debug.apk"
           ls -lh out
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: HTMLHub-apk
-          path: out/HTMLHub-1.0-debug.apk
+          path: out/HTMLHub-1.1-debug.apk
           if-no-files-found: error
           retention-days: 30
