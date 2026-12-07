@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>计算器</title>
+<style>
+  :root{ --bg:#0f1116; --key:#1c2029; --key2:#262b38; --fg:#f2f4f8; --sub:#9aa3b2;
+         --brand:#6366f1; --accent:#f59e0b; }
+  @media (prefers-color-scheme: light){
+    :root{ --bg:#f6f7fb; --key:#fff; --key2:#eef0f7; --fg:#14161c; --sub:#6b7280;
+           --brand:#4f46e5; --accent:#ea8a00; }
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none}
+  html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Noto Sans SC",sans-serif}
+  .app{height:100%;display:flex;flex-direction:column;
+    padding:calc(14px + env(safe-area-inset-top)) 14px calc(14px + env(safe-area-inset-bottom))}
+  .screen{flex:0 0 auto;text-align:right;padding:18px 8px 14px;min-height:120px;
+    display:flex;flex-direction:column;justify-content:flex-end}
+  .expr{font-size:17px;color:var(--sub);min-height:24px;word-break:break-all;line-height:1.4}
+  .out{font-size:44px;font-weight:600;letter-spacing:-.02em;margin-top:8px;word-break:break-all;
+    font-variant-numeric:tabular-nums}
+  .keys{flex:1;display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:8px}
+  button{border:0;border-radius:18px;background:var(--key);color:var(--fg);font-size:21px;
+    font-weight:500;font-family:inherit;transition:transform .08s ease,filter .08s ease}
+  button:active{transform:scale(.96);filter:brightness(1.15)}
+  .fn{color:var(--accent)}
+  .op{background:var(--key2);color:var(--brand);font-size:23px}
+  .eq{grid-column:span 2;background:var(--brand);color:#fff;font-weight:700}
+</style>
+</head>
+<body>
+  <div class="app">
+    <div class="screen">
+      <div class="expr" id="expr"> </div>
+      <div class="out" id="out">0</div>
+    </div>
+    <div class="keys" id="keys">
+      <button class="fn" data-k="AC">AC</button>
+      <button class="fn" data-k="DEL">⌫</button>
+      <button class="fn" data-k="%">%</button>
+      <button class="op" data-k="/">÷</button>
+      <button data-k="7">7</button>
+      <button data-k="8">8</button>
+      <button data-k="9">9</button>
+      <button class="op" data-k="*">×</button>
+      <button data-k="4">4</button>
+      <button data-k="5">5</button>
+      <button data-k="6">6</button>
+      <button class="op" data-k="-">−</button>
+      <button data-k="1">1</button>
+      <button data-k="2">2</button>
+      <button data-k="3">3</button>
+      <button class="op" data-k="+">+</button>
+      <button data-k="0">0</button>
+      <button data-k=".">.</button>
+      <button class="eq" data-k="=">=</button>
+    </div>
+  </div>
+
+<script>
+(function(){
+  var expr='', out=document.getElementById('out'), expEl=document.getElementById('expr');
+  var ops=['+','-','*','/','%'];
+  function pretty(s){ return s.replace(/\*/g,'×').replace(/\//g,'÷'); }
+  function show(){
+    expEl.textContent = expr ? pretty(expr) : ' ';
+    out.textContent = expr ? pretty(expr) : '0';
+  }
+  function calc(s){
+    if(!/^[0-9+\-*/().%\s]+$/.test(s)) return null;
+    var t=s.replace(/%/g,'/100');
+    try{
+      var v=Function('"use strict";return ('+t+')')();
+      if(typeof v!=='number'||!isFinite(v)) return null;
+      return Math.round(v*1e10)/1e10;
+    }catch(e){ return null; }
+  }
+  document.getElementById('keys').addEventListener('click',function(e){
+    var b=e.target.closest('button'); if(!b) return;
+    var k=b.getAttribute('data-k');
+    if(k==='AC'){ expr=''; show(); return; }
+    if(k==='DEL'){ expr=expr.slice(0,-1); show(); return; }
+    if(k==='='){
+      var r=calc(expr);
+      if(r===null){ out.textContent='错误'; return; }
+      expEl.textContent=pretty(expr)+' =';
+      expr=String(r); out.textContent=r; return;
+    }
+    var last=expr.slice(-1);
+    if(ops.indexOf(k)>=0 && ops.indexOf(last)>=0){ expr=expr.slice(0,-1)+k; show(); return; }
+    if(k==='.'){
+      var seg=expr.split(/[+\-*/%]/).pop();
+      if(seg.indexOf('.')>=0) return;
+      if(seg==='') expr+='0';
+    }
+    expr+=k; show();
+  });
+  show();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>待办清单</title>
+<style>
+  :root{ --bg:#0f1116; --card:#181b23; --card2:#1f2330; --fg:#f2f4f8;
+         --sub:#9aa3b2; --brand:#818cf8; --line:#262b38; }
+  @media (prefers-color-scheme: light){
+    :root{ --bg:#f6f7fb; --card:#fff; --card2:#eef0f7; --fg:#14161c;
+           --sub:#6b7280; --brand:#4f46e5; --line:#e5e7ef; }
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;background:var(--bg);color:var(--fg);
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Noto Sans SC",sans-serif}
+  .wrap{padding:calc(16px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom));max-width:640px;margin:0 auto}
+  .bar{display:flex;gap:10px;align-items:center}
+  input[type=text]{flex:1;min-width:0;background:var(--card);color:var(--fg);border:1px solid var(--line);
+    border-radius:14px;padding:13px 14px;font-size:15px;outline:none}
+  input[type=text]:focus{border-color:var(--brand)}
+  button.add{background:var(--brand);color:#fff;border:0;border-radius:14px;padding:13px 18px;
+    font-size:15px;font-weight:600}
+  button.add:active{opacity:.8}
+  .meta{margin:16px 4px 8px;font-size:12px;color:var(--sub);display:flex;justify-content:space-between}
+  ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+  li{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);
+    border-radius:14px;padding:13px 14px}
+  .cb{width:22px;height:22px;flex:0 0 22px;border-radius:7px;border:2px solid var(--line);
+    display:grid;place-items:center;font-size:13px;color:#fff}
+  li.done .cb{background:var(--brand);border-color:var(--brand)}
+  .txt{flex:1;font-size:15px;line-height:1.4;word-break:break-word}
+  li.done .txt{text-decoration:line-through;color:var(--sub)}
+  .del{background:none;border:0;color:var(--sub);font-size:18px;padding:4px 6px}
+  .empty{color:var(--sub);text-align:center;padding:40px 0;font-size:14px}
+  .clear{margin-top:16px;width:100%;background:var(--card);border:1px solid var(--line);color:var(--sub);
+    border-radius:14px;padding:12px;font-size:14px}
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="bar">
+      <input id="inp" type="text" placeholder="要做什么？" enterkeyhint="done" autocomplete="off">
+      <button class="add" id="add">添加</button>
+    </div>
+    <div class="meta"><span id="stat">0 / 0 已完成</span><span>长按条目可删除</span></div>
+    <ul id="list"></ul>
+    <div class="empty" id="empty">还没有待办，添加一条吧</div>
+    <button class="clear" id="clear">清除已完成</button>
+  </div>
+
+<script>
+(function(){
+  var KEY='hub.todo.v1';
+  var items=[];
+  try{ items=JSON.parse(localStorage.getItem(KEY)||'[]'); }catch(e){ items=[]; }
+  var inp=document.getElementById('inp'), list=document.getElementById('list'),
+      stat=document.getElementById('stat'), empty=document.getElementById('empty');
+
+  function save(){ localStorage.setItem(KEY, JSON.stringify(items)); }
+  function render(){
+    list.innerHTML='';
+    items.forEach(function(it, i){
+      var li=document.createElement('li');
+      if(it.done) li.className='done';
+      var cb=document.createElement('span'); cb.className='cb'; cb.textContent = it.done?'✓':'';
+      var tx=document.createElement('span'); tx.className='txt'; tx.textContent=it.text;
+      var del=document.createElement('button'); del.className='del'; del.textContent='✕';
+      cb.onclick=function(){ items[i].done=!items[i].done; save(); render(); };
+      tx.onclick=cb.onclick;
+      del.onclick=function(){ items.splice(i,1); save(); render(); };
+      var timer=null;
+      li.addEventListener('touchstart',function(){ timer=setTimeout(function(){ items.splice(i,1); save(); render(); },650); },{passive:true});
+      li.addEventListener('touchend',function(){ clearTimeout(timer); });
+      li.addEventListener('touchmove',function(){ clearTimeout(timer); });
+      li.appendChild(cb); li.appendChild(tx); li.appendChild(del);
+      list.appendChild(li);
+    });
+    var done=items.filter(function(x){return x.done}).length;
+    stat.textContent=done+' / '+items.length+' 已完成';
+    empty.style.display = items.length? 'none':'block';
+  }
+  function add(){
+    var v=inp.value.trim(); if(!v) return;
+    items.push({text:v,done:false}); inp.value=''; save(); render();
+  }
+  document.getElementById('add').onclick=add;
+  inp.addEventListener('keydown',function(e){ if(e.key==='Enter') add(); });
+  document.getElementById('clear').onclick=function(){
+    items=items.filter(function(x){return !x.done}); save(); render();
+  };
+  render();
+})();
+</script>
+</body>
+</html>

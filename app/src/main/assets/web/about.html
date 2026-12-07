@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>关于</title>
+<style>
+  :root{ --bg:#0f1116; --card:#181b23; --card2:#1f2330; --fg:#f2f4f8; --sub:#9aa3b2;
+         --brand:#818cf8; --line:#262b38; }
+  @media (prefers-color-scheme: light){
+    :root{ --bg:#f6f7fb; --card:#fff; --card2:#eef0f7; --fg:#14161c; --sub:#6b7280;
+           --brand:#4f46e5; --line:#e5e7ef; }
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;background:var(--bg);color:var(--fg);
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Noto Sans SC",sans-serif}
+  .wrap{padding:calc(18px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom));max-width:640px;margin:0 auto}
+  h1{font-size:22px;margin:4px 0 6px;letter-spacing:-.01em}
+  .lead{color:var(--sub);font-size:13.5px;line-height:1.7;margin:0 0 18px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:12px}
+  .row{display:flex;justify-content:space-between;gap:16px;padding:9px 0;font-size:13.5px;border-bottom:1px solid var(--line)}
+  .row:last-child{border-bottom:0}
+  .k{color:var(--sub);flex:0 0 auto}
+  .v{text-align:right;word-break:break-all;font-variant-numeric:tabular-nums}
+  .btns{display:grid;gap:10px}
+  button{width:100%;border:1px solid var(--line);background:var(--card);color:var(--fg);
+    border-radius:14px;padding:13px;font-size:14.5px;font-family:inherit}
+  button.primary{background:var(--brand);border-color:var(--brand);color:#fff;font-weight:600}
+  button:active{opacity:.82}
+  .foot{text-align:center;color:var(--sub);font-size:12px;margin-top:18px;line-height:1.7}
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>HTML 集合</h1>
+    <p class="lead">一个 APK 装多个本地 HTML 页面，原生 WebView 渲染，无需联网。</p>
+
+    <div class="card">
+      <div class="row"><span class="k">应用版本</span><span class="v" id="v-app">—</span></div>
+      <div class="row"><span class="k">页面来源</span><span class="v">assets/web</span></div>
+      <div class="row"><span class="k">页面地址</span><span class="v" id="v-url">—</span></div>
+      <div class="row"><span class="k">WebView</span><span class="v" id="v-wv">—</span></div>
+      <div class="row"><span class="k">原生桥接</span><span class="v" id="v-bridge">—</span></div>
+    </div>
+
+    <div class="card btns">
+      <button class="primary" id="b-toast">测试 Toast 桥接</button>
+      <button id="b-home">回到首页</button>
+      <button id="b-close">关闭当前页</button>
+    </div>
+
+    <div class="foot">在 pages.json 中登记页面即可扩展<br>HTML + CSS + JS 全部支持</div>
+  </div>
+
+<script>
+(function(){
+  var hasBridge = typeof window.Android !== 'undefined';
+  document.getElementById('v-bridge').textContent = hasBridge ? '已连接' : '不可用';
+  document.getElementById('v-url').textContent = location.href.replace('https://'+location.host,'');
+  document.getElementById('v-app').textContent = hasBridge && Android.appVersion ? Android.appVersion() : '1.0';
+  var ua = navigator.userAgent, m = ua.match(/Chrome\/([\d.]+)/);
+  document.getElementById('v-wv').textContent = (m ? 'Chrome/' + m[1] : ua.slice(0,40));
+
+  function toast(msg){
+    if(hasBridge && window.Android.toast) Android.toast(msg);
+    else alert(msg);
+  }
+  document.getElementById('b-toast').onclick = function(){ toast('来自原生 WebView 的问候 👋'); };
+  document.getElementById('b-home').onclick = function(){ location.href = 'index.html'; };
+  document.getElementById('b-close').onclick = function(){
+    if(hasBridge && window.Android.close) Android.close();
+    else history.back();
+  };
+})();
+</script>
+</body>
+</html>

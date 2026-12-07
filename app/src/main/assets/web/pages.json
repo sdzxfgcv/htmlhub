@@ -1,0 +1,8 @@
+{
+  "pages": [
+    { "file": "index.html", "title": "首页", "icon": "🏠", "desc": "集合说明与入口" },
+    { "file": "todo.html", "title": "待办清单", "icon": "✅", "desc": "localStorage · 离线保存" },
+    { "file": "calc.html", "title": "计算器", "icon": "🧮", "desc": "快速算数" },
+    { "file": "about.html", "title": "关于", "icon": "ℹ️", "desc": "环境信息与 JS 桥接" }
+  ]
+}

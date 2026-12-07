@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>首页</title>
+<style>
+  :root{
+    --bg:#0f1116; --card:#181b23; --card2:#1f2330; --fg:#f2f4f8;
+    --sub:#9aa3b2; --brand:#818cf8; --line:#262b38;
+  }
+  @media (prefers-color-scheme: light){
+    :root{ --bg:#f6f7fb; --card:#ffffff; --card2:#eef0f7; --fg:#14161c;
+           --sub:#6b7280; --brand:#4f46e5; --line:#e5e7ef; }
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;background:var(--bg);color:var(--fg);
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif;
+    -webkit-font-smoothing:antialiased}
+  .wrap{padding:calc(18px + env(safe-area-inset-top)) 18px calc(28px + env(safe-area-inset-bottom));max-width:640px;margin:0 auto}
+  .hero{padding:22px 20px 20px;border-radius:24px;
+    background:linear-gradient(140deg,#4f46e5 0%,#7c3aed 55%,#db2777 100%);
+    color:#fff;box-shadow:0 16px 36px -18px rgba(79,70,229,.9)}
+  .badge{display:inline-block;font-size:11px;letter-spacing:.12em;text-transform:uppercase;
+    padding:5px 10px;border-radius:999px;background:rgba(255,255,255,.18);font-weight:600}
+  .hero h1{margin:14px 0 8px;font-size:26px;line-height:1.25;letter-spacing:-.02em}
+  .hero p{margin:0;font-size:13.5px;line-height:1.6;color:rgba(255,255,255,.86)}
+  .list{margin:18px 0 0;display:grid;gap:10px}
+  .card{display:flex;align-items:center;gap:14px;text-decoration:none;color:inherit;
+    background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px 16px;
+    transition:transform .12s ease,background .12s ease}
+  .card:active{transform:scale(.985);background:var(--card2)}
+  .ico{width:42px;height:42px;flex:0 0 42px;display:grid;place-items:center;font-size:20px;
+    border-radius:13px;background:var(--card2)}
+  .card b{display:block;font-size:15.5px;font-weight:600}
+  .card i{display:block;font-style:normal;font-size:12px;color:var(--sub);margin-top:3px}
+  .card em{margin-left:auto;font-style:normal;color:var(--sub);font-size:20px}
+  .tip{margin-top:22px;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px}
+  .tip h2{margin:0 0 10px;font-size:14px;letter-spacing:.02em}
+  .tip ol{margin:0;padding-left:18px;color:var(--sub);font-size:13px;line-height:1.9}
+  .tip code{background:var(--card2);padding:1px 6px;border-radius:6px;font-size:12px;color:var(--brand)}
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="hero">
+      <span class="badge">HTML Hub</span>
+      <h1>我的 HTML 集合</h1>
+      <p>所有页面都已打包进 APK，离线可用，由系统原生 WebView 渲染，不依赖 Crosswalk。</p>
+    </header>
+
+    <nav class="list">
+      <a class="card" href="todo.html">
+        <span class="ico">✅</span>
+        <span><b>待办清单</b><i>localStorage · 离线保存</i></span>
+        <em>›</em>
+      </a>
+      <a class="card" href="calc.html">
+        <span class="ico">🧮</span>
+        <span><b>计算器</b><i>快速算数</i></span>
+        <em>›</em>
+      </a>
+      <a class="card" href="about.html">
+        <span class="ico">ℹ️</span>
+        <span><b>关于</b><i>环境信息与 JS 桥接</i></span>
+        <em>›</em>
+      </a>
+    </nav>
+
+    <section class="tip">
+      <h2>怎么加入自己的页面</h2>
+      <ol>
+        <li>把 <code>.html</code> 及配套 css/js/图片放进 <code>assets/web/</code></li>
+        <li>在 <code>assets/web/pages.json</code> 里登记标题和图标</li>
+        <li>重新构建 APK，首页会自动列出新页面</li>
+      </ol>
+    </section>
+  </div>
+</body>
+</html>
