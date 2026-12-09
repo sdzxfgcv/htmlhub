@@ -33,14 +33,15 @@
 <body>
   <div class="wrap">
     <h1>HTML 集合</h1>
-    <p class="lead">一个 APK 装多个本地 HTML 页面，原生 WebView 渲染，无需联网。</p>
+    <p class="lead">一个 APK 装多个本地 HTML 页面，原生 WebView 渲染，页面从手机导入，离线可用。</p>
 
     <div class="card">
-      <div class="row"><span class="k">应用版本</span><span class="v" id="v-app">—</span></div>
-      <div class="row"><span class="k">页面来源</span><span class="v">assets/web</span></div>
-      <div class="row"><span class="k">页面地址</span><span class="v" id="v-url">—</span></div>
-      <div class="row"><span class="k">WebView</span><span class="v" id="v-wv">—</span></div>
-      <div class="row"><span class="k">原生桥接</span><span class="v" id="v-bridge">—</span></div>
+      <div class="row"><span class="k">应用版本</span><span class="v" id="v-app">读取中…</span></div>
+      <div class="row"><span class="k">页面来源</span><span class="v" id="v-src">—</span></div>
+      <div class="row"><span class="k">页面地址</span><span class="v" id="v-url">读取中…</span></div>
+      <div class="row"><span class="k">WebView</span><span class="v" id="v-wv">读取中…</span></div>
+      <div class="row"><span class="k">原生桥接</span><span class="v" id="v-bridge">检测中…</span></div>
+      <div class="row"><span class="k">跨域代理</span><span class="v" id="v-net">检测中…</span></div>
     </div>
 
     <div class="card btns">
@@ -49,28 +50,81 @@
       <button id="b-close">关闭当前页</button>
     </div>
 
-    <div class="foot">在 pages.json 中登记页面即可扩展<br>HTML + CSS + JS 全部支持</div>
+    <div class="foot">页面放在 assets/web/ 或从手机导入<br>支持 html / css / js / 图片与跨域请求</div>
   </div>
 
 <script>
-(function(){
-  var hasBridge = typeof window.Android !== 'undefined';
-  document.getElementById('v-bridge').textContent = hasBridge ? '已连接' : '不可用';
-  document.getElementById('v-net').textContent = window.__hubShimReady ? '已启用（OkHttp）' : '未启用';
-  document.getElementById('v-url').textContent = location.href.replace('https://'+location.host,'');
-  document.getElementById('v-app').textContent = hasBridge && Android.appVersion ? Android.appVersion() : '1.0';
-  var ua = navigator.userAgent, m = ua.match(/Chrome\/([\d.]+)/);
-  document.getElementById('v-wv').textContent = (m ? 'Chrome/' + m[1] : ua.slice(0,40));
-
-  function toast(msg){
-    if(hasBridge && window.Android.toast) Android.toast(msg);
-    else alert(msg);
+(function () {
+  function $(id) { try { return document.getElementById(id); } catch (e) { return null; } }
+  function set(id, v) {
+    var el = $(id);
+    if (el) el.textContent = (v === undefined || v === null || v === '') ? '—' : String(v);
   }
-  document.getElementById('b-toast').onclick = function(){ toast('来自原生 WebView 的问候 👋'); };
-  document.getElementById('b-home').onclick = function(){ location.href = 'index.html'; };
-  document.getElementById('b-close').onclick = function(){
-    if(hasBridge && window.Android.close) Android.close();
-    else history.back();
+  function safe(fn, dflt) {
+    try {
+      var v = fn();
+      return (v === undefined || v === null || v === '') ? dflt : v;
+    } catch (e) { return dflt; }
+  }
+
+  var ua = navigator.userAgent || '';
+
+  function uaVersion() {
+    var m = ua.match(/HTMLHub\/([\d.]+)/);
+    return m ? m[1] : null;
+  }
+
+  function fill() {
+    // 1) 原生注入的 window.__hubApp（最可靠）
+    // 2) UA 里的 HTMLHub/x.x
+    // 3) JS 桥接
+    var app = safe(function () { return window.__hubApp && window.__hubApp.version; }, null)
+      || uaVersion()
+      || safe(function () { return Android.appVersion(); }, '未知');
+    set('v-app', app);
+
+    var path = safe(function () {
+      var u = (window.__hubApp && window.__hubApp.url) || location.href || '';
+      return u.replace('https://' + location.host, '');
+    }, '—');
+    set('v-url', path);
+    set('v-src', path.indexOf('/local/') >= 0 ? '本地导入' : '内置 assets');
+
+    set('v-wv', safe(function () {
+      var m = ua.match(/Chrome\/([\d.]+)/);
+      if (m) return 'Chrome ' + m[1];
+      m = ua.match(/Version\/([\d.]+).*Safari/);
+      if (m) return 'Safari ' + m[1];
+      return ua.slice(0, 48) || '未知';
+    }, '未知'));
+
+    set('v-bridge', safe(function () {
+      var a = window.Android;
+      if (!a) return '不可用';
+      if (typeof a.appVersion === 'function' || typeof a.toast === 'function') return '已连接';
+      return '不可用';
+    }, '不可用'));
+
+    set('v-net', (typeof window.__hubShimReady !== 'undefined' && window.__hubShimReady)
+      ? '已启用（原生代理）' : '未启用');
+  }
+
+  window.__hubFill = fill;
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', fill);
+  } else {
+    fill();
+  }
+
+  function toast(msg) {
+    safe(function () { Android.toast(msg); return 1; }, 0) || alert(msg);
+  }
+
+  var b1 = $('b-toast'), b2 = $('b-home'), b3 = $('b-close');
+  if (b1) b1.onclick = function () { toast('来自原生 WebView 的问候 👋'); };
+  if (b2) b2.onclick = function () { location.href = 'index.html'; };
+  if (b3) b3.onclick = function () {
+    safe(function () { Android.close(); return 1; }, 0) || history.back();
   };
 })();
 </script>

@@ -124,7 +124,7 @@ public class WebActivity extends Activity {
         s.setMediaPlaybackRequiresUserGesture(false);
         s.setCacheMode(WebSettings.LOAD_DEFAULT);
         s.setMixedContentMode(WebSettings.MIXED_CONTENT_ALWAYS_ALLOW);
-        s.setUserAgentString(s.getUserAgentString() + " HTMLHub/1.6");
+        s.setUserAgentString(s.getUserAgentString() + " HTMLHub/1.7");
 
         webView.addJavascriptInterface(new Bridge(), "Android");
 
@@ -156,6 +156,12 @@ public class WebActivity extends Activity {
             public void onPageFinished(WebView view, String url) {
                 progress.setVisibility(View.GONE);
                 if (url == null || url.startsWith("data:")) return;
+                // 把版本/地址直接注入页面，不依赖 JS 桥接
+                view.evaluateJavascript(
+                        "window.__hubApp={version:" + JSONObject.quote("1.7")
+                                + ",url:" + JSONObject.quote(url) + "};"
+                                + "if(typeof window.__hubFill==='function'){try{window.__hubFill()}catch(e){}}",
+                        null);
                 view.evaluateJavascript(
                         "(function(){try{var b=document.body;if(!b)return -1;return b.innerText.trim().length;}catch(e){return -2;}})()",
                         value -> {
@@ -563,7 +569,7 @@ public class WebActivity extends Activity {
 
         @JavascriptInterface
         public String appVersion() {
-            return "1.6";
+            return "1.7";
         }
 
         @JavascriptInterface
