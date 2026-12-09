@@ -1,0 +1,1030 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b0e13">
+<title>贴吧</title>
+<style>
+:root{
+  --bg:#0b0e13;--bg2:#12161e;--card:#161b24;--card2:#1c2230;--card3:#222a3a;
+  --line:#232a38;--tx:#e9edf4;--sub:#8b95a7;--dim:#5c6573;
+  --blue:#4c8dff;--blue2:#2f6bff;--red:#ff5a5f;--gold:#ffb84d;--green:#3ddc97;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+body{background:var(--bg);color:var(--tx);font-family:-apple-system,"PingFang SC","Noto Sans SC",system-ui,sans-serif;
+  -webkit-font-smoothing:antialiased;overscroll-behavior-y:none;padding-bottom:calc(18px + env(safe-area-inset-bottom))}
+a{color:var(--blue);text-decoration:none}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+img{display:block;max-width:100%}
+main{min-height:70vh}
+
+/* topbar */
+.bar{position:sticky;top:0;padding-top:env(safe-area-inset-top);height:calc(52px + env(safe-area-inset-top));z-index:50;display:flex;align-items:center;gap:4px;height:52px;padding:0 6px;
+  background:rgba(11,14,19,.86);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-bottom:1px solid var(--line)}
+.bar .t{flex:1;text-align:center;font-size:16px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 4px}
+.iconbtn{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font-size:21px;color:var(--sub);flex:none;transition:background .15s}
+.iconbtn:active{background:var(--card2)}
+.iconbtn.hide{visibility:hidden}
+
+/* home */
+.hero{padding:26px 16px 20px;background:radial-gradient(130% 110% at 50% -10%,#1d2c4f 0%,#101725 45%,#0b0e13 100%)}
+.hero h1{margin:0;font-size:30px;font-weight:800;letter-spacing:.5px;
+  background:linear-gradient(94deg,#8fbaff,#4c8dff 42%,#a98bff);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero .sub{margin-top:6px;font-size:12px;color:var(--sub);letter-spacing:.3px}
+.searchbox{display:flex;align-items:center;gap:9px;margin-top:18px;background:rgba(22,27,36,.9);border:1px solid var(--line);
+  border-radius:14px;padding:0 13px;height:46px;transition:border-color .2s}
+.searchbox:focus-within{border-color:rgba(76,141,255,.65);box-shadow:0 0 0 3px rgba(76,141,255,.12)}
+.searchbox .ico{font-size:16px;opacity:.65}
+.searchbox input{flex:1;min-width:0;background:none;border:0;outline:0;color:var(--tx);font-size:15px}
+.searchbox input::placeholder{color:var(--dim)}
+
+.sec{display:flex;align-items:center;justify-content:space-between;padding:20px 16px 10px}
+.sec h3{margin:0;font-size:15px;font-weight:700;display:flex;align-items:center;gap:6px}
+.sec .more{font-size:12px;color:var(--dim)}
+
+.topics{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:2px 12px}
+.topic{position:relative;border-radius:14px;overflow:hidden;background:var(--card);border:1px solid var(--line);aspect-ratio:1.35;transition:transform .15s}
+.topic:active{transform:scale(.975)}
+.topic .ph{width:100%;height:100%;object-fit:cover;opacity:.92}
+.topic .mask{position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.05) 35%,rgba(0,0,0,.88) 100%)}
+.topic .num{position:absolute;top:8px;left:9px;font-size:10px;font-weight:700;color:#ffd479;background:rgba(0,0,0,.45);
+  padding:2px 7px;border-radius:6px;backdrop-filter:blur(4px)}
+.topic .tt{position:absolute;left:10px;right:10px;bottom:9px;font-size:13px;font-weight:600;line-height:1.35;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;text-shadow:0 1px 4px rgba(0,0,0,.6)}
+.topic .tn{display:block;font-size:10.5px;color:#b9c4d6;font-weight:400;margin-top:3px}
+
+.chips{display:flex;flex-wrap:wrap;gap:8px;padding:2px 14px 6px}
+.chip{display:flex;align-items:center;gap:7px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:7px 12px 7px 8px;font-size:13px}
+.chip img{width:22px;height:22px;border-radius:7px;object-fit:cover;background:var(--card2)}
+.chip .x{color:var(--dim);font-size:15px;padding:0 2px 0 4px}
+
+.empty{padding:46px 20px;text-align:center;color:var(--dim);font-size:13px;line-height:1.8}
+.empty .big{font-size:34px;margin-bottom:10px;opacity:.6}
+
+/* forum hero */
+.fhero{display:flex;gap:13px;padding:18px 16px 14px;align-items:center;
+  background:radial-gradient(120% 100% at 20% 0%,#1a2740 0%,#0e131c 62%,#0b0e13 100%)}
+.fav{width:60px;height:60px;border-radius:17px;object-fit:cover;background:var(--card2);border:1px solid rgba(255,255,255,.06);flex:none}
+.fhero .hi{flex:1;min-width:0}
+.fhero h2{margin:0;font-size:20px;font-weight:800;display:flex;align-items:center;gap:7px}
+.fhero .cat{font-size:11px;color:#9fb4ff;background:rgba(76,141,255,.14);border:1px solid rgba(76,141,255,.25);
+  padding:1px 7px;border-radius:6px;font-weight:500;flex:none}
+.fstats{font-size:12px;color:var(--sub);margin-top:6px;display:flex;gap:12px;flex-wrap:wrap}
+.fstats b{color:var(--tx);font-weight:600}
+.slogan{padding:0 16px 14px;font-size:12.5px;color:var(--sub);line-height:1.6;background:linear-gradient(180deg,#0e131c,#0b0e13)}
+.followbtn{flex:none;height:32px;padding:0 16px;border-radius:10px;background:linear-gradient(180deg,#5b97ff,#3a78f0);
+  color:#fff;font-size:12.5px;font-weight:600;box-shadow:0 4px 14px rgba(60,120,240,.28)}
+.followbtn.on{background:var(--card2);color:var(--sub);box-shadow:none;border:1px solid var(--line)}
+
+/* tabs */
+.tabs{display:flex;gap:7px;padding:9px 12px;position:sticky;top:52px;z-index:40;
+  background:rgba(11,14,19,.92);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tabs button{padding:7px 15px;border-radius:999px;font-size:13px;color:var(--sub);background:var(--card);border:1px solid transparent;white-space:nowrap;flex:none}
+.tabs button.on{background:linear-gradient(180deg,#4c8dff,#3a78f0);color:#fff;font-weight:600;border-color:rgba(255,255,255,.08)}
+
+/* thread list */
+.th{display:flex;gap:11px;padding:13px 14px;border-bottom:1px solid var(--line);transition:background .12s}
+.th:active{background:var(--card)}
+.th-b{flex:1;min-width:0}
+.th-t{font-size:15px;font-weight:600;line-height:1.42;margin:0 0 6px;word-break:break-word;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.th-a{font-size:12.5px;color:var(--sub);line-height:1.5;margin:0 0 8px;word-break:break-word;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.th-m{display:flex;gap:11px;font-size:11.5px;color:var(--dim);align-items:center;flex-wrap:wrap}
+.th-m .au{color:#9aa6ba;max-width:38%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.th-m .hi{color:#ffb84d}
+.th-img{width:76px;height:76px;border-radius:11px;object-fit:cover;flex:none;background:var(--card2)}
+.badge{display:inline-block;font-size:10px;font-weight:700;padding:1px 5px;border-radius:5px;margin-right:5px;vertical-align:2px;line-height:1.5}
+.badge.top{background:rgba(255,90,95,.16);color:#ff7a7e;border:1px solid rgba(255,90,95,.3)}
+.badge.good{background:rgba(255,184,77,.14);color:var(--gold);border:1px solid rgba(255,184,77,.28)}
+.badge.vote{background:rgba(61,220,151,.13);color:var(--green);border:1px solid rgba(61,220,151,.25)}
+
+/* posts */
+.thhead{padding:16px 16px 14px;background:linear-gradient(180deg,#141c2b,#0b0e13);border-bottom:1px solid var(--line)}
+.thhead h1{margin:0;font-size:19px;line-height:1.45;font-weight:700;word-break:break-word}
+.thhead .meta{margin-top:9px;font-size:12px;color:var(--sub);display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.thhead .kwlink{color:#9fb4ff}
+.post{padding:14px 16px;border-bottom:1px solid var(--line)}
+.post.me{background:rgba(76,141,255,.045)}
+.post-h{display:flex;gap:9px;align-items:center}
+.pav{width:34px;height:34px;border-radius:50%;object-fit:cover;background:var(--card2);flex:none;border:1px solid rgba(255,255,255,.05)}
+.pinfo{flex:1;min-width:0}
+.pn{font-size:13.5px;font-weight:600;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.pn .lv{font-size:9.5px;color:#ffd479;background:rgba(255,184,77,.13);padding:1px 5px;border-radius:5px;font-weight:600}
+.pn .lz{font-size:9.5px;color:#8ab4ff;background:rgba(76,141,255,.13);padding:1px 5px;border-radius:5px;font-weight:600}
+.pn .fl{font-size:11px;color:var(--dim);font-weight:400}
+.pc{margin-top:10px;font-size:14.5px;line-height:1.68;word-break:break-word;overflow-wrap:anywhere}
+.pc .tx{white-space:pre-wrap}
+.pc .emo{color:#ffb84d;font-size:13px}
+.pc .lk{word-break:break-all;font-size:13.5px}
+.imgs{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}
+.imgs img{width:calc(33.333% - 4px);aspect-ratio:1;object-fit:cover;border-radius:9px;background:var(--card2)}
+.imgs img.single{width:auto;max-width:min(100%,420px);aspect-ratio:auto;max-height:420px;object-fit:contain;background:#0a0d12}
+.pfoot{display:flex;gap:14px;margin-top:11px;font-size:11.5px;color:var(--dim);align-items:center}
+.pfoot span{display:inline-flex;align-items:center;gap:4px}
+.pfoot .ag{color:#ff8b8e}
+.loadmore{display:block;margin:18px auto;padding:10px 24px;border-radius:12px;background:var(--card);
+  border:1px solid var(--line);color:var(--sub);font-size:13px}
+.loadmore:active{background:var(--card2)}
+
+.pager{display:flex;justify-content:center;align-items:center;gap:14px;padding:18px 16px 26px;font-size:13px;color:var(--sub)}
+.pager button{padding:9px 18px;border-radius:11px;background:var(--card);border:1px solid var(--line);font-size:13px}
+.pager button:disabled{opacity:.35}
+.pager .pg{font-variant-numeric:tabular-nums;min-width:64px;text-align:center}
+.lzbar{display:flex;justify-content:space-between;align-items:center;padding:10px 16px;border-bottom:1px solid var(--line);font-size:12.5px;color:var(--sub)}
+.switch{display:inline-flex;align-items:center;gap:8px}
+.switch .sw{width:38px;height:22px;border-radius:99px;background:var(--card3);position:relative;transition:background .18s}
+.switch .sw::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#8b95a7;transition:.18s}
+.switch.on .sw{background:rgba(76,141,255,.85)}
+.switch.on .sw::after{left:19px;background:#fff}
+
+/* search */
+.sres{display:flex;gap:12px;padding:13px 15px;border-bottom:1px solid var(--line);align-items:center}
+.sres:active{background:var(--card)}
+.sres img{width:46px;height:46px;border-radius:13px;object-fit:cover;background:var(--card2);flex:none}
+.sres .n{font-size:14.5px;font-weight:600}
+.sres .d{font-size:12px;color:var(--sub);margin-top:4px;line-height:1.45;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.sres .s{font-size:11px;color:var(--dim);margin-top:4px}
+
+/* misc */
+.sk{padding:14px 16px;border-bottom:1px solid var(--line)}
+.sk i{display:block;height:12px;border-radius:6px;background:linear-gradient(90deg,#171d27,#232b3a,#171d27);
+  background-size:200% 100%;animation:sh 1.25s infinite;margin-bottom:9px}
+@keyframes sh{from{background-position:200% 0}to{background-position:-200% 0}}
+.err{padding:50px 24px;text-align:center;color:var(--sub);font-size:13px;line-height:1.9}
+.err .big{font-size:34px;margin-bottom:10px;opacity:.55}
+.retry{margin-top:16px;padding:9px 22px;border-radius:11px;background:var(--card);border:1px solid var(--line);color:var(--tx);font-size:13px}
+#lb{position:fixed;inset:0;background:rgba(0,0,0,.95);display:none;place-items:center;z-index:100;padding:10px}
+#lb.on{display:grid}
+#lb img{max-width:100%;max-height:92vh;object-fit:contain}
+#toast{position:fixed;left:50%;bottom:76px;transform:translateX(-50%) translateY(8px);max-width:80vw;
+  background:rgba(34,42,58,.97);border:1px solid var(--line);color:var(--tx);padding:9px 16px;border-radius:12px;
+  font-size:13px;opacity:0;transition:.22s;z-index:200;pointer-events:none;text-align:center}
+#toast.on{opacity:1;transform:translateX(-50%)}
+.foot{padding:24px 16px;text-align:center;font-size:11px;color:#3f4756;line-height:1.8}
+.disc{display:flex;gap:10px;overflow-x:auto;padding:2px 12px 8px;scrollbar-width:none}
+.disc::-webkit-scrollbar{display:none}
+.dcard{width:97px;flex:none;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:13px 8px 11px;text-align:center;transition:transform .15s}
+.dcard:active{transform:scale(.96)}
+.dcard img{width:46px;height:46px;border-radius:14px;margin:0 auto 8px;object-fit:cover;background:var(--card2)}
+.dcard .n{font-size:12.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dcard .m{font-size:10px;color:var(--dim);margin-top:3px}
+</style>
+</head>
+<body>
+<div class="bar">
+  <button class="iconbtn hide" id="btnBack">‹</button>
+  <div class="t" id="barTitle">贴吧</div>
+  <button class="iconbtn" id="btnRefresh">⟳</button>
+</div>
+<main id="view"></main>
+<div id="lb"><img id="lbImg" alt=""></div>
+<div id="toast"></div>
+<script>
+/* ==================================================================
+ *  贴吧 · 免登录公开接口版
+ *  所有网络请求都被 _hub_shim.js 劫持到原生 OkHttp，无 CORS 限制
+ * ================================================================== */
+"use strict";
+
+/* ---------------- MD5（用于 tieba 客户端 sign） ---------------- */
+var MD5 = (function () {
+  var S = [7,12,17,22,7,12,17,22,7,12,17,22,7,12,17,22,
+           5,9,14,20,5,9,14,20,5,9,14,20,5,9,14,20,
+           4,11,16,23,4,11,16,23,4,11,16,23,4,11,16,23,
+           6,10,15,21,6,10,15,21,6,10,15,21,6,10,15,21];
+  var K = [];
+  for (var i = 0; i < 64; i++) K[i] = (Math.floor(Math.abs(Math.sin(i + 1)) * 4294967296)) | 0;
+  function utf8(str) {
+    var b = [];
+    for (var i = 0; i < str.length; i++) {
+      var c = str.charCodeAt(i);
+      if (c < 0x80) b.push(c);
+      else if (c < 0x800) b.push(0xc0 | (c >> 6), 0x80 | (c & 63));
+      else if (c < 0xd800 || c >= 0xe000) b.push(0xe0 | (c >> 12), 0x80 | ((c >> 6) & 63), 0x80 | (c & 63));
+      else {
+        i++;
+        c = 0x10000 + (((c & 0x3ff) << 10) | (str.charCodeAt(i) & 0x3ff));
+        b.push(0xf0 | (c >> 18), 0x80 | ((c >> 12) & 63), 0x80 | ((c >> 6) & 63), 0x80 | (c & 63));
+      }
+    }
+    return b;
+  }
+  return function (str) {
+    var b = utf8(str), bitLen = b.length * 8;
+    b.push(0x80);
+    while (b.length % 64 !== 56) b.push(0);
+    b.push(bitLen & 0xff, (bitLen >>> 8) & 0xff, (bitLen >>> 16) & 0xff, (bitLen >>> 24) & 0xff, 0, 0, 0, 0);
+    var a0 = 0x67452301, b0 = 0xefcdab89 | 0, c0 = 0x98badcfe | 0, d0 = 0x10325476;
+    for (var off = 0; off < b.length; off += 64) {
+      var M = [];
+      for (var j = 0; j < 16; j++)
+        M[j] = (b[off + 4 * j] | (b[off + 4 * j + 1] << 8) | (b[off + 4 * j + 2] << 16) | (b[off + 4 * j + 3] << 24)) | 0;
+      var A = a0, B = b0, C = c0, D = d0;
+      for (var k = 0; k < 64; k++) {
+        var F, g;
+        if (k < 16) { F = (B & C) | ((~B) & D); g = k; }
+        else if (k < 32) { F = (D & B) | ((~D) & C); g = (5 * k + 1) % 16; }
+        else if (k < 48) { F = B ^ C ^ D; g = (3 * k + 5) % 16; }
+        else { F = C ^ (B | (~D)); g = (7 * k) % 16; }
+        F = (F + A + K[k] + M[g]) | 0;
+        A = D; D = C; C = B;
+        var sh = S[k];
+        B = (B + (((F << sh) | (F >>> (32 - sh))) | 0)) | 0;
+      }
+      a0 = (a0 + A) | 0; b0 = (b0 + B) | 0; c0 = (c0 + C) | 0; d0 = (d0 + D) | 0;
+    }
+    function hex(n) {
+      var o = "";
+      for (var i2 = 0; i2 < 4; i2++) o += ((n >>> (i2 * 8)) & 0xff).toString(16).padStart(2, "0");
+      return o;
+    }
+    return hex(a0) + hex(b0) + hex(c0) + hex(d0);
+  };
+})();
+
+/* ---------------- 基础工具 ---------------- */
+var $v = document.getElementById("view");
+function $(id) { return document.getElementById(id); }
+
+function esc(s) {
+  return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+    return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+  });
+}
+function fmtNum(n) {
+  n = Number(n) || 0;
+  if (n >= 1e8) return (n / 1e8).toFixed(1).replace(/\.0$/, "") + "亿";
+  if (n >= 1e4) return (n / 1e4).toFixed(1).replace(/\.0$/, "") + "万";
+  return String(n);
+}
+function fmtTime(ts) {
+  ts = Number(ts) || 0;
+  if (!ts) return "";
+  if (ts < 1e11) ts *= 1000;
+  var d = new Date(ts), now = Date.now(), diff = (now - ts) / 1000;
+  if (diff < 0) diff = 0;
+  if (diff < 60) return "刚刚";
+  if (diff < 3600) return Math.floor(diff / 60) + " 分钟前";
+  if (diff < 86400) return Math.floor(diff / 3600) + " 小时前";
+  var p = function (x) { return x < 10 ? "0" + x : "" + x; };
+  var sameYear = d.getFullYear() === new Date().getFullYear();
+  var md = p(d.getMonth() + 1) + "-" + p(d.getDate());
+  return sameYear ? md : d.getFullYear() + "-" + md;
+}
+function fullTime(ts) {
+  ts = Number(ts) || 0;
+  if (!ts) return "";
+  if (ts < 1e11) ts *= 1000;
+  var d = new Date(ts), p = function (x) { return x < 10 ? "0" + x : "" + x; };
+  return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate()) + " " + p(d.getHours()) + ":" + p(d.getMinutes());
+}
+function imgUrl(u) {
+  if (!u) return "";
+  u = String(u);
+  if (u.indexOf("//") === 0) return "https:" + u;
+  return u.replace(/^http:\/\//i, "https://");
+}
+function avatarUrl(p) {
+  if (!p) return "";
+  p = String(p);
+  if (/^https?:\/\//i.test(p) || p.indexOf("//") === 0) return imgUrl(p);
+  return "https://himg.bdimg.com/sys/portrait/item/" + p;
+}
+function toast(msg) {
+  var t = $("toast");
+  t.textContent = msg;
+  t.classList.add("on");
+  clearTimeout(t._tm);
+  t._tm = setTimeout(function () { t.classList.remove("on"); }, 2200);
+}
+
+/* ---------------- 本地存储 ---------------- */
+var LS = {
+  get: function (k, def) {
+    try { var v = localStorage.getItem("tb_" + k); return v ? JSON.parse(v) : def; } catch (e) { return def; }
+  },
+  set: function (k, v) {
+    try { localStorage.setItem("tb_" + k, JSON.stringify(v)); } catch (e) {}
+  }
+};
+function recentForums() { return LS.get("recent", []); }
+function addRecentForum(name, avatar) {
+  if (!name) return;
+  var list = recentForums().filter(function (x) { return x.name !== name; });
+  list.unshift({ name: name, avatar: avatar || "" });
+  LS.set("recent", list.slice(0, 12));
+}
+function favForums() { return LS.get("fav", []); }
+function isFav(name) { return favForums().some(function (x) { return x.name === name; }); }
+function toggleFav(name, avatar) {
+  var list = favForums();
+  var i = list.findIndex(function (x) { return x.name === name; });
+  if (i >= 0) list.splice(i, 1); else list.unshift({ name: name, avatar: avatar || "" });
+  LS.set("fav", list);
+  return i < 0;
+}
+
+/* ---------------- 贴吧客户端 API（免登录） ---------------- */
+var TB_UA = "bdtb for Android 12.45.1.0";
+var TB_HOST = "https://c.tieba.baidu.com";
+var WEB_UA = "Mozilla/5.0 (Linux; Android 13; SM-G991B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36";
+
+function tbSign(params) {
+  var keys = Object.keys(params).sort();
+  var s = "";
+  for (var i = 0; i < keys.length; i++) s += keys[i] + "=" + params[keys[i]];
+  return MD5(s + "tiebaclient!!!");
+}
+
+var _cache = {};
+function req(u, init) { return (window.fetch || fetch)(u, init); }
+function cacheGet(k) {
+  var v = _cache[k];
+  if (v && Date.now() - v.t < 180000) return v.d;
+  return null;
+}
+function cacheSet(k, d) { _cache[k] = { t: Date.now(), d: d }; }
+
+/**
+ * 调用 c.tieba.baidu.com 客户端接口（GET + sign）
+ */
+function tbApi(path, params, opt) {
+  opt = opt || {};
+  params = Object.assign({}, params);
+  var ck = path + "|" + JSON.stringify(params);
+  if (!opt.noCache) {
+    var hit = cacheGet(ck);
+    if (hit) return Promise.resolve(hit);
+  }
+  var qs = Object.keys(params).sort().map(function (k) {
+    return encodeURIComponent(k) + "=" + encodeURIComponent(params[k]);
+  }).join("&");
+  var url = TB_HOST + path + "?" + qs + "&sign=" + tbSign(params);
+  var headers = {
+    "User-Agent": TB_UA,
+    "client_type": "2",
+    "Accept": "application/json"
+  };
+  return req(url, { method: "GET", headers: headers, cache: "no-store" })
+    .then(function (r) {
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      return r.text();
+    })
+    .then(function (txt) {
+      if (!txt) throw new Error("接口无响应");
+      var j;
+      try { j = JSON.parse(txt); } catch (e) { throw new Error("数据解析失败"); }
+      if (j.error_code && String(j.error_code) !== "0") {
+        var em = j.error_msg || ("错误码 " + j.error_code);
+        if (String(j.error_code) === "350004") em = "帖子不存在或已被删除";
+        var err = new Error(em);
+        err.code = j.error_code;
+        throw err;
+      }
+      if (!opt.noCache) cacheSet(ck, j);
+      return j;
+    });
+}
+
+/* 吧内帖子列表  pn 从 0 开始 */
+function apiForumPage(kw, sortType, pn, rn) {
+  var p = { kw: kw, pn: String(pn), rn: String(rn || 30) };
+  if (sortType === 2) {
+    p.is_good = "1";
+    p.sort_type = "0";
+  } else {
+    p.is_good = "0";
+    p.sort_type = String(sortType || 0);
+  }
+  return tbApi("/c/f/frs/page", p, { noCache: pn > 0 });
+}
+
+/* 帖子楼层  pn 从 1 开始 */
+function apiThread(kw, tid, pn, lz) {
+  var p = {
+    kw: kw || "",
+    kz: String(tid),
+    pn: String(pn || 1),
+    rn: "30",
+    need_content: "1",
+    back: "0"
+  };
+  if (lz) p.lz = "1";
+  return tbApi("/c/f/pb/page", p, { noCache: pn > 1 });
+}
+
+/* 吧搜索 */
+function apiSearchForum(q, pn) {
+  return tbApi("/c/f/forum/search", { query: q, pn: String(pn || 0), rn: "20" }, { noCache: pn > 0 });
+}
+
+/* 热议话题（网页接口，无需登录） */
+function apiHotTopics() {
+  var ck = "hot";
+  var hit = cacheGet(ck);
+  if (hit) return Promise.resolve(hit);
+  return req("https://tieba.baidu.com/hottopic/browse/topicList", {
+    method: "GET",
+    headers: { "User-Agent": WEB_UA, "Accept": "application/json, text/plain, */*" },
+    cache: "no-store"
+  })
+    .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.text(); })
+    .then(function (t) {
+      var j = JSON.parse(t);
+      var out = [];
+      var d = j && j.data;
+      if (d) {
+        ["bang_topic", "manual_topic", "sug_topic"].forEach(function (key) {
+          var m = d[key];
+          if (m && m.topic_list && m.topic_list.length) {
+            m.topic_list.forEach(function (x) { if (x && x.topic_id) out.push(x); });
+          }
+        });
+      }
+      cacheSet(ck, out);
+      return out;
+    });
+}
+/* ---------------- 视图：通用 ---------------- */
+function setBar(title, back) {
+  $("barTitle").textContent = title || "贴吧";
+  $("btnBack").classList.toggle("hide", !back);
+  document.title = title ? title + " · 贴吧" : "贴吧";
+}
+function nav(hash) {
+  if (location.hash === hash) { route(); return; }
+  location.hash = hash;
+}
+function skeletonList(n) {
+  var s = "";
+  for (var i = 0; i < (n || 5); i++) {
+    s += '<div class="sk"><i style="width:72%"></i><i style="width:94%"></i><i style="width:46%"></i></div>';
+  }
+  return s;
+}
+function errBox(msg, retryId) {
+  return '<div class="err"><div class="big">🛰️</div>' + esc(msg || "加载失败") +
+    '<br><button class="retry" id="' + retryId + '">重新加载</button></div>';
+}
+
+/* ---------------- 首页 ---------------- */
+function viewHome() {
+  setBar("贴吧", false);
+  var recent = recentForums();
+  var favs = favForums();
+  var chips = (favs.length ? favs : recent).slice(0, 10);
+  $v.innerHTML =
+    '<div class="hero">' +
+      '<h1>贴吧</h1>' +
+      '<div class="sub">免登录 · 原生 OkHttp 直连 · 无 CORS 限制</div>' +
+      (window.Android && window.Android.request ? "" :
+        '<div style="margin-top:12px;font-size:11.5px;color:#ffb84d;background:rgba(255,184,77,.1);border:1px solid rgba(255,184,77,.25);padding:7px 11px;border-radius:10px;line-height:1.5">⚠️ 未检测到原生桥接，请在本 App 内打开本页，否则请求会被浏览器跨域拦截</div>') +
+      '<div class="searchbox"><span class="ico">🔍</span>' +
+        '<input id="qInput" placeholder="搜索贴吧，如：原神 / 孙笑川 / 图片" autocomplete="off" enterkeyhint="search">' +
+      '</div>' +
+    '</div>' +
+    '<div class="sec"><h3>🔥 贴吧热议</h3><span class="more">点卡片搜索相关吧</span></div>' +
+    '<div id="topicWrap"><div class="topics">' +
+      '<div class="topic sk" style="aspect-ratio:1.35"></div><div class="topic sk" style="aspect-ratio:1.35"></div>' +
+      '<div class="topic sk" style="aspect-ratio:1.35"></div><div class="topic sk" style="aspect-ratio:1.35"></div>' +
+    '</div></div>' +
+    '<div class="sec"><h3>🧭 发现</h3><span class="more" id="shuffle">换一批</span></div>' +
+    '<div class="disc" id="disc">' + skeletonCards(4) + '</div>' +
+    (chips.length ?
+      '<div class="sec"><h3>' + (favs.length ? "⭐ 我的关注" : "🕘 最近访问") + '</h3>' +
+      '<span class="more" id="clearRecent">' + (favs.length ? "" : "清空") + '</span></div>' +
+      '<div class="chips">' + chips.map(function (x) {
+        return '<div class="chip" data-nav="#/forum?kw=' + encodeURIComponent(x.name) + '">' +
+          (x.avatar ? '<img src="' + esc(imgUrl(x.avatar)) + '" loading="lazy" alt="">' : '<img alt="">') +
+          esc(x.name) + '</div>';
+      }).join("") + '</div>' : '') +
+    '<div class="foot">数据来自百度贴吧客户端公开接口<br>仅供个人浏览使用</div>';
+
+  var input = $("qInput");
+  input.addEventListener("keydown", function (e) {
+    if (e.key === "Enter" || e.keyCode === 13) {
+      var q = input.value.trim();
+      if (q) { input.blur(); nav("#/search?q=" + encodeURIComponent(q)); }
+    }
+  });
+  if ($("shuffle")) $("shuffle").addEventListener("click", function () { loadDiscover(true); });
+  loadDiscover(false);
+  if ($("clearRecent")) {
+    $("clearRecent").addEventListener("click", function () {
+      LS.set("recent", []);
+      toast("已清空");
+      viewHome();
+    });
+  }
+
+  apiHotTopics().then(function (list) {
+    var wrap = $("topicWrap");
+    if (!wrap) return;
+    list = list.slice(0, 12);
+    if (!list.length) { wrap.innerHTML = '<div class="empty">暂无热议话题</div>'; return; }
+    wrap.innerHTML = '<div class="topics">' + list.map(function (t, i) {
+      var name = t.topic_name || "";
+      var pic = imgUrl(t.topic_pic || t.topic_avatar || "");
+      var num = fmtNum(t.discuss_num || 0);
+      return '<div class="topic" data-nav="#/search?q=' + encodeURIComponent(name) + '">' +
+        (pic ? '<img class="ph" src="' + esc(pic) + '" loading="lazy" alt="">' : '<div class="ph" style="background:linear-gradient(135deg,#1d2b47,#2a1f45)"></div>') +
+        '<div class="mask"></div>' +
+        '<span class="num">NO.' + (t.idx_num || i + 1) + '</span>' +
+        '<div class="tt">' + esc(name) +
+        '<span class="tn">' + (num ? num + " 讨论" : esc(t.abstract || "").slice(0, 20)) + '</span></div></div>';
+    }).join("") + '</div>';
+  }).catch(function (e) {
+    var wrap = $("topicWrap");
+    if (wrap) wrap.innerHTML = '<div class="empty">热议加载失败<br>' + esc(e.message) + '</div>';
+  });
+}
+
+/* ---------------- 发现（热门吧） ---------------- */
+var DISC_KW = ["游戏","动漫","电影","小说","数码","音乐","宠物","美食","运动","情感","校园","手机","汽车","摄影"];
+function skeletonCards(n) {
+  var out = "";
+  for (var i = 0; i < n; i++) out += '<div class="dcard"><img alt=""><div class="sk" style="padding:0;border:0"><i style="width:60px;height:9px;margin:0 auto"></i></div></div>';
+  return out;
+}
+function loadDiscover(force) {
+  var box = $("disc");
+  if (!box) return;
+  box.innerHTML = skeletonCards(4);
+  var picks = DISC_KW.slice().sort(function () { return Math.random() - 0.5; }).slice(0, 2);
+  Promise.all(picks.map(function (k) {
+    return apiSearchForum(k, 0).then(function (j) { return j.forum_list || []; }).catch(function () { return []; });
+  })).then(function (arrs) {
+    var seen = {}, pools = [];
+    arrs.forEach(function (arr) {
+      var pool = [];
+      arr.forEach(function (f) {
+        if (!f || !f.forum_name || seen[f.forum_name]) return;
+        if (f.forum_name.length > 12) return;
+        if (Number(f.member_num) < 20000) return;
+        seen[f.forum_name] = 1;
+        pool.push(f);
+      });
+      pool.sort(function (a, b) { return Number(b.member_num) - Number(a.member_num); });
+      pools.push(pool);
+    });
+    var out = [], guard = 0;
+    while (out.length < 16 && guard++ < 40) {
+      var moved = false;
+      for (var pi = 0; pi < pools.length && out.length < 16; pi++) {
+        if (pools[pi].length) { out.push(pools[pi].shift()); moved = true; }
+      }
+      if (!moved) break;
+    }
+    var b2 = $("disc");
+    if (!b2) return;
+    if (!out.length) { b2.innerHTML = '<div class="empty" style="padding:20px">暂无推荐</div>'; return; }
+    b2.innerHTML = out.map(function (f) {
+      return '<div class="dcard" data-nav="#/forum?kw=' + encodeURIComponent(f.forum_name) + '">' +
+        '<img src="' + esc(imgUrl(f.avatar || "")) + '" loading="lazy" alt="">' +
+        '<div class="n">' + esc(f.forum_name) + '</div>' +
+        '<div class="m">' + fmtNum(f.member_num) + ' 关注</div></div>';
+    }).join("");
+  });
+}
+
+/* ---------------- 吧搜索 ---------------- */
+function viewSearch(q) {
+  setBar("搜索 · " + q, true);
+  $v.innerHTML =
+    '<div class="hero" style="padding:16px 16px 14px">' +
+      '<div class="searchbox" style="margin-top:0"><span class="ico">🔍</span>' +
+      '<input id="qInput" value="' + esc(q) + '" placeholder="搜索贴吧" autocomplete="off" enterkeyhint="search"></div>' +
+    '</div>' +
+    '<div class="sec"><h3>相关贴吧</h3></div><div id="sres">' + skeletonList(4) + '</div>' +
+    '<div class="pager"><button id="pgPrev">上一页</button><span class="pg" id="pgTxt">1</span><button id="pgNext">下一页</button></div>';
+
+  var pg = 0;
+  var input = $("qInput");
+  input.addEventListener("keydown", function (e) {
+    if (e.key === "Enter" || e.keyCode === 13) {
+      var v = input.value.trim();
+      if (v) { input.blur(); nav("#/search?q=" + encodeURIComponent(v)); }
+    }
+  });
+
+  function load(p) {
+    pg = Math.max(0, p);
+    $("sres").innerHTML = skeletonList(4);
+    $("pgTxt").textContent = String(pg + 1);
+    apiSearchForum(q, pg).then(function (j) {
+      var list = j.forum_list || [];
+      if (!list.length) {
+        $("sres").innerHTML = '<div class="empty"><div class="big">🔍</div>没有找到相关贴吧<br>换个关键词试试</div>';
+        return;
+      }
+      $("sres").innerHTML = list.map(function (f) {
+        return '<div class="sres" data-nav="#/forum?kw=' + encodeURIComponent(f.forum_name) + '">' +
+          '<img src="' + esc(imgUrl(f.avatar || "")) + '" loading="lazy" alt="">' +
+          '<div style="flex:1;min-width:0">' +
+            '<div class="n">' + esc(f.forum_name) + '</div>' +
+            '<div class="d">' + esc(f.slogan || "这个吧还没有简介") + '</div>' +
+            '<div class="s">关注 ' + fmtNum(f.member_num) + ' · 帖子 ' + fmtNum(f.thread_num) + '</div>' +
+          '</div>' +
+          '<div style="color:#5c6573;font-size:18px">›</div></div>';
+      }).join("");
+      var p = j.page || {};
+      $("pgNext").disabled = !p.has_more;
+      $("pgPrev").disabled = pg === 0;
+    }).catch(function (e) {
+      $("sres").innerHTML = errBox(e.message, "retryS");
+      $("retryS").addEventListener("click", function () { load(pg); });
+    });
+  }
+  $("pgPrev").addEventListener("click", function () { if (pg > 0) load(pg - 1); });
+  $("pgNext").addEventListener("click", function () { load(pg + 1); });
+  $("pgNext").disabled = true;
+  load(0);
+}
+
+/* ---------------- 吧主页 ---------------- */
+var F = { kw: "", sort: 0, threads: [], page: null, forum: null, loading: false };
+
+function viewForum(kw, sort) {
+  if (!kw) { nav("#/home"); return; }
+  sort = sort || 0;
+  F = { kw: kw, sort: sort, threads: [], page: null, forum: null, loading: false };
+  setBar(kw + (kw.slice(-1) === "吧" ? "" : "吧"), true);
+
+  $v.innerHTML =
+    '<div id="fhead"><div class="fhero"><div class="fav sk" style="border-radius:17px"></div>' +
+      '<div class="hi"><div class="sk" style="background:none;padding:0"><i style="width:120px;height:18px"></i><i style="width:180px"></i></div></div></div></div>' +
+    '<div class="tabs" id="tabs">' +
+      '<button data-sort="0" class="' + (sort === 0 ? "on" : "") + '">最新回复</button>' +
+      '<button data-sort="1" class="' + (sort === 1 ? "on" : "") + '">最新发布</button>' +
+      '<button data-sort="2" class="' + (sort === 2 ? "on" : "") + '">精品</button>' +
+      '<button data-act="top">刷新</button>' +
+    '</div>' +
+    '<div id="thList">' + skeletonList(6) + '</div>' +
+    '<div style="height:6px"></div>';
+
+  $("tabs").addEventListener("click", function (e) {
+    var b = e.target.closest("button");
+    if (!b) return;
+    if (b.dataset.act === "top") { loadForumPage(true); return; }
+    var s = Number(b.dataset.sort);
+    if (s === F.sort) return;
+    Array.prototype.forEach.call($("tabs").children, function (x) { x.classList.remove("on"); });
+    b.classList.add("on");
+    F.sort = s;
+    F.page = null;
+    F.threads = [];
+    $("thList").innerHTML = skeletonList(6);
+    loadForumPage(true);
+  });
+
+  loadForumPage(true);
+}
+
+function renderForumHeader(forum) {
+  if (!forum) return;
+  F.forum = forum;
+  var fav = isFav(forum.name);
+  var cat = [forum.first_class, forum.second_class].filter(Boolean).join(" · ");
+  $("fhead").innerHTML =
+    '<div class="fhero">' +
+      '<img class="fav" src="' + esc(imgUrl(forum.avatar || "")) + '" alt="">' +
+      '<div class="hi"><h2>' + esc(forum.name) +
+        (cat ? '<span class="cat">' + esc(cat) + '</span>' : "") + '</h2>' +
+        '<div class="fstats"><span>关注 <b>' + fmtNum(forum.member_num) + '</b></span>' +
+        '<span>帖子 <b>' + fmtNum(forum.post_num) + '</b></span>' +
+        '<span>主题 <b>' + fmtNum(forum.thread_num) + '</b></span></div>' +
+      '</div>' +
+      '<button class="followbtn ' + (fav ? "on" : "") + '" id="favBtn">' + (fav ? "已收藏" : "+ 收藏") + '</button>' +
+    '</div>' +
+    (forum.slogan ? '<div class="slogan">' + esc(forum.slogan) + '</div>' : '<div style="height:10px"></div>');
+
+  addRecentForum(forum.name, forum.avatar);
+  $("favBtn").addEventListener("click", function () {
+    var on = toggleFav(forum.name, forum.avatar);
+    this.textContent = on ? "已收藏" : "+ 收藏";
+    this.classList.toggle("on", on);
+    toast(on ? "已收藏 " + forum.name + "吧" : "已取消收藏");
+  });
+}
+
+function threadItem(t) {
+  var title = t.title || "(无标题)";
+  var abs = "";
+  if (t.abstract && t.abstract.length) {
+    abs = t.abstract.map(function (x) { return x.text || ""; }).join("").replace(/\s+/g, " ").trim();
+  }
+  if (!abs && t.first_post_content) abs = String(t.first_post_content).replace(/\s+/g, " ").trim();
+  var imgs = (t.media || []).filter(function (m) { return m && (m.small_pic || m.big_pic); });
+  var pic = imgs.length ? imgUrl(imgs[0].small_pic || imgs[0].big_pic) : "";
+  var au = (t.author && (t.author.name_show || t.author.name)) || "";
+  var badges = "";
+  if (String(t.is_top) === "1") badges += '<span class="badge top">置顶</span>';
+  if (String(t.is_good) === "1") badges += '<span class="badge good">精品</span>';
+  if (String(t.is_vote) === "1") badges += '<span class="badge vote">投票</span>';
+  var href = "#/thread?kw=" + encodeURIComponent(F.kw) + "&tid=" + encodeURIComponent(t.tid) + "&pn=1";
+  return '<div class="th" data-nav="' + href + '">' +
+    '<div class="th-b">' +
+      '<h3 class="th-t">' + badges + esc(title) + '</h3>' +
+      (abs ? '<p class="th-a">' + esc(abs) + '</p>' : "") +
+      '<div class="th-m">' +
+        '<span class="au">' + esc(au) + '</span>' +
+        '<span>💬 ' + fmtNum(t.reply_num) + '</span>' +
+        (Number(t.agree_num) > 0 ? '<span class="hi">👍 ' + fmtNum(t.agree_num) + '</span>' : "") +
+        '<span>' + esc(/^\d{10,}$/.test(String(t.last_time || "")) ? fmtTime(t.last_time) : (t.last_time || fmtTime(t.create_time))) + '</span>' +
+      '</div>' +
+    '</div>' +
+    (pic ? '<img class="th-img" src="' + esc(pic) + '" loading="lazy" alt="">' : "") +
+  '</div>';
+}
+
+function renderThreadList() {
+  var box = $("thList");
+  if (!box) return;
+  if (!F.threads.length) {
+    box.innerHTML = '<div class="empty"><div class="big">🍃</div>这个吧还没有帖子</div>';
+    return;
+  }
+  box.innerHTML = F.threads.map(threadItem).join("") +
+    (F.page && F.page.has_more ? '<button class="loadmore" id="moreBtn">加载更多</button>' : '<div style="height:24px"></div>');
+  var mb = $("moreBtn");
+  if (mb) mb.addEventListener("click", function () { loadForumPage(false); });
+  if (F.page && F.page.has_more) setupAutoLoad();
+}
+
+var _autoObs = null;
+function setupAutoLoad() {
+  if (_autoObs) { _autoObs.disconnect(); _autoObs = null; }
+  var target = $("moreBtn");
+  if (!target || !("IntersectionObserver" in window)) return;
+  _autoObs = new IntersectionObserver(function (ents) {
+    ents.forEach(function (en) {
+      if (en.isIntersecting) { loadForumPage(false); }
+    });
+  }, { rootMargin: "240px" });
+  _autoObs.observe(target);
+}
+
+function loadForumPage(reset) {
+  if (F.loading) return;
+  if (!reset && F.page && !F.page.has_more) return;
+  F.loading = true;
+  var btn = $("moreBtn");
+  if (btn) btn.textContent = "加载中…";
+  var pn = reset ? 0 : (F.page ? Number(F.page.current_page) + 1 : 0);
+
+  apiForumPage(F.kw, F.sort, pn, 30).then(function (j) {
+    if (j.forum) renderForumHeader(j.forum);
+    if (reset) F.threads = [];
+    (j.thread_list || []).forEach(function (t) { F.threads.push(t); });
+    F.page = j.page || { has_more: 0 };
+    renderThreadList();
+  }).catch(function (e) {
+    var box = $("thList");
+    if (reset && box) {
+      box.innerHTML = errBox(e.message, "retryF");
+      $("retryF").addEventListener("click", function () { loadForumPage(true); });
+    } else {
+      if (btn) btn.textContent = "加载失败，点击重试";
+      toast(e.message || "加载失败");
+    }
+  }).then(function () {
+    F.loading = false;
+    if (_autoObs) { _autoObs.disconnect(); _autoObs = null; }
+  });
+}
+
+/* ---------------- 帖子详情 ---------------- */
+var T = { kw: "", tid: 0, pn: 1, lz: 0, page: null, thread: null, posts: [] };
+
+function contentHtml(arr, kw) {
+  if (!arr || !arr.length) return "";
+  var out = "", imgs = [];
+  function flushImgs() {
+    if (!imgs.length) return;
+    out += '<div class="imgs">' + imgs.map(function (s) {
+      return '<img src="' + esc(s) + '" data-big="' + esc(s) + '" loading="lazy" alt="">';
+    }).join("") + '</div>';
+    imgs = [];
+  }
+  arr.forEach(function (c) {
+    if (!c) return;
+    var ty = Number(c.type);
+    if (ty === 3) {
+      if (c.src) imgs.push(imgUrl(c.src));
+      return;
+    }
+    flushImgs();
+    if (ty === 0) {
+      out += '<div class="tx">' + esc(c.text || "") + '</div>';
+    } else if (ty === 1) {
+      var link = c.link || c.text || "";
+      out += '<div class="lk">' + esc(c.text || link) + '</div>';
+    } else if (ty === 2) {
+      out += '<span class="emo">[' + esc(c.c || "表情") + ']</span>';
+    } else if (ty === 4 || ty === 9) {
+      out += '<span class="emo">@' + esc(c.text || "") + '</span>';
+    } else if (ty === 5 || ty === 10 || ty === 11) {
+      out += '<div class="tx" style="color:#8b95a7;font-size:13px">[' + esc(c.text || "媒体内容") + ']</div>';
+    } else if (c.text) {
+      out += '<div class="tx">' + esc(c.text) + '</div>';
+    }
+  });
+  flushImgs();
+  return out;
+}
+
+function postItem(p, kw, lzId) {
+  var au = p.author || {};
+  var name = au.name_show || au.name || "匿名用户";
+  var isLz = lzId && String(au.id) === String(lzId);
+  var lvl = Number(au.level_id) > 0 ? '<span class="lv">Lv.' + au.level_id + '</span>' : "";
+  var body = contentHtml(p.content, kw);
+  if (!body && p.title && Number(p.floor) === 1) body = '<div class="tx">' + esc(p.title) + '</div>';
+  if (!body) body = '<div class="tx" style="color:#5c6573">[图片/内容暂不可见]</div>';
+  var ag = (p.agree && Number(p.agree.agree_num)) || 0;
+  var sub = Number(p.sub_post_number) || 0;
+  return '<div class="post' + (isLz ? " me" : "") + '">' +
+    '<div class="post-h">' +
+      '<img class="pav" src="' + esc(avatarUrl(au.portrait)) + '" loading="lazy" alt="">' +
+      '<div class="pinfo"><div class="pn">' + esc(name) + lvl +
+        (isLz ? '<span class="lz">楼主</span>' : "") +
+        '<span class="fl">' + p.floor + '楼</span></div>' +
+        '<div style="font-size:11px;color:#5c6573;margin-top:2px">' + esc(fullTime(p.time)) + '</div>' +
+      '</div>' +
+    '</div>' +
+    '<div class="pc">' + body + '</div>' +
+    '<div class="pfoot">' +
+      (ag ? '<span class="ag">👍 ' + fmtNum(ag) + '</span>' : "") +
+      (sub ? '<span>💬 ' + fmtNum(sub) + ' 条回复</span>' : "") +
+      '<span style="margin-left:auto;color:#3f4756">#' + p.floor + '</span>' +
+    '</div>' +
+  '</div>';
+}
+
+function viewThread(kw, tid, pn, lz) {
+  if (!tid) { nav("#/home"); return; }
+  pn = Math.max(1, Number(pn) || 1);
+  lz = lz ? 1 : 0;
+  T = { kw: kw, tid: tid, pn: pn, lz: lz, page: null, thread: null, posts: [] };
+  setBar(kw ? kw + "吧" : "帖子", true);
+
+  $v.innerHTML =
+    '<div id="tHead"><div class="thhead"><h1 class="sk" style="background:none;padding:0"><i style="width:80%;height:20px"></i><i style="width:40%"></i></h1></div></div>' +
+    '<div id="postList">' + skeletonList(4) + '</div>';
+
+  apiThread(kw, tid, pn, lz).then(function (j) {
+    var tp = (j.page && j.page.total_page) || 1;
+    if (pn > tp && tp > 0) {
+      toast('已到最后一页');
+      nav('#/thread?kw=' + encodeURIComponent(kw) + '&tid=' + tid + '&pn=' + tp + (lz ? '&lz=1' : ''));
+      return;
+    }
+    T.posts = j.post_list || [];
+    T.page = j.page || {};
+    T.thread = j.thread || {};
+    renderThreadHead(j);
+    renderPosts();
+  }).catch(function (e) {
+    $("tHead").innerHTML = "";
+    $("postList").innerHTML = errBox(e.message, "retryT");
+    $("retryT").addEventListener("click", function () { viewThread(kw, tid, pn, lz); });
+  });
+}
+
+function renderThreadHead(j) {
+  var th = j.thread || {};
+  var forum = j.forum || {};
+  var kwName = th.forum_name || forum.name || T.kw || "";
+  var totalPage = (j.page && j.page.total_page) || 1;
+  T.kw = T.kw || kwName;
+  var head = '<div class="thhead">' +
+    '<h1>' + esc(th.title || "帖子") + '</h1>' +
+    '<div class="meta">' +
+      (kwName ? '<a class="kwlink" href="#/forum?kw=' + encodeURIComponent(kwName) + '">' + esc(kwName) + '吧</a>' : "") +
+      '<span>💬 ' + fmtNum(th.reply_num) + ' 回复</span>' +
+      '<span>第 ' + T.pn + ' / ' + totalPage + ' 页</span>' +
+      (T.lz ? '<span style="color:#8ab4ff">只看楼主</span>' : "") +
+    '</div></div>' +
+    '<div class="lzbar">' +
+      '<span>回复 ' + fmtNum(th.reply_num) + ' · 点赞 ' + fmtNum((th.agree && th.agree.agree_num) || 0) + '</span>' +
+      '<span class="switch' + (T.lz ? " on" : "") + '" id="lzSw"><span>只看楼主</span><span class="sw"></span></span>' +
+    '</div>';
+  $("tHead").innerHTML = head;
+  setBar(kwName ? kwName + "吧" : "帖子", true);
+  $("lzSw").addEventListener("click", function () {
+    nav("#/thread?kw=" + encodeURIComponent(T.kw) + "&tid=" + T.tid + "&pn=1" + (T.lz ? "" : "&lz=1"));
+  });
+}
+
+function renderPosts() {
+  var box = $("postList");
+  var totalPage = (T.page && T.page.total_page) || 1;
+  if (!T.posts.length) {
+    box.innerHTML = '<div class="empty"><div class="big">🗑️</div>没有更多楼层</div>';
+    return;
+  }
+  var lzId = T.posts.length ? (T.posts[0].author && T.posts[0].author.id) : 0;
+  box.innerHTML = T.posts.map(function (p) { return postItem(p, T.kw, lzId); }).join("") +
+    '<div class="pager">' +
+      '<button id="pgPrev"' + (T.pn <= 1 ? " disabled" : "") + '>上一页</button>' +
+      '<span class="pg">' + T.pn + ' / ' + totalPage + '</span>' +
+      '<button id="pgNext"' + (T.pn >= totalPage ? " disabled" : "") + '>下一页</button>' +
+    '</div>';
+
+  $("pgPrev").addEventListener("click", function () { jumpPage(-1); });
+  $("pgNext").addEventListener("click", function () { jumpPage(1); });
+  var single = document.querySelectorAll(".imgs img:only-child");
+  Array.prototype.forEach.call(single, function (im) { im.classList.add("single"); });
+}
+
+function jumpPage(d) {
+  var totalPage = (T.page && T.page.total_page) || 1;
+  var np = Math.min(Math.max(1, T.pn + d), totalPage);
+  if (np === T.pn) return;
+  window.scrollTo(0, 0);
+  nav("#/thread?kw=" + encodeURIComponent(T.kw) + "&tid=" + T.tid + "&pn=" + np + (T.lz ? "&lz=1" : ""));
+}
+
+/* ---------------- 图片查看器 ---------------- */
+function openLb(src) {
+  $("lbImg").src = src;
+  $("lb").classList.add("on");
+}
+$("lb").addEventListener("click", function () {
+  this.classList.remove("on");
+  $("lbImg").src = "";
+});
+
+/* ---------------- 事件委托 ---------------- */
+$v.addEventListener("click", function (e) {
+  var im = e.target.closest(".imgs img");
+  if (im) {
+    var big = im.getAttribute("data-big") || im.src;
+    openLb(big);
+    return;
+  }
+  var navEl = e.target.closest("[data-nav]");
+  if (navEl) {
+    e.preventDefault();
+    nav(navEl.getAttribute("data-nav"));
+  }
+});
+
+/* ---------------- 路由 ---------------- */
+function parseRoute() {
+  var h = location.hash.replace(/^#\/?/, "");
+  var i = h.indexOf("?");
+  var path = i < 0 ? h : h.slice(0, i);
+  var qs = i < 0 ? "" : h.slice(i + 1);
+  var q = {};
+  qs.split("&").forEach(function (kv) {
+    if (!kv) return;
+    var j = kv.indexOf("=");
+    var k = j < 0 ? kv : kv.slice(0, j);
+    var v = j < 0 ? "" : kv.slice(j + 1);
+    try { q[decodeURIComponent(k)] = decodeURIComponent(v); } catch (err) { q[k] = v; }
+  });
+  return { path: path || "home", q: q };
+}
+
+var _scrollMemo = {}, _lastHash = "";
+
+function route() {
+  var r = parseRoute();
+  var here = r.path + JSON.stringify(r.q);
+
+  if (_lastHash && _lastHash !== here) _scrollMemo[_lastHash] = window.scrollY;
+  var restore = _scrollMemo[here] || 0;
+  _lastHash = here;
+
+  if (r.path === "forum") viewForum(r.q.kw || "", Number(r.q.sort || 0));
+  else if (r.path === "thread") viewThread(r.q.kw || "", r.q.tid || "", r.q.pn || 1, r.q.lz === "1");
+  else if (r.path === "search") viewSearch(r.q.q || "");
+  else viewHome();
+
+  if (restore) setTimeout(function () { window.scrollTo(0, restore); }, 60);
+  else window.scrollTo(0, 0);
+}
+
+window.addEventListener("hashchange", route);
+
+$("btnBack").addEventListener("click", function () {
+  if (history.length > 1) history.back();
+  else nav("#/home");
+});
+$("btnRefresh").addEventListener("click", function () {
+  _cache = {};
+  route();
+  toast("已刷新");
+});
+
+/* ---------------- 启动 ---------------- */
+(function boot() {
+  if (!location.hash) location.replace("#/home");
+  route();
+})();
+</script></body></html>

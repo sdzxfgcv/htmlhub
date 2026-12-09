@@ -1,9 +1,40 @@
 {
   "pages": [
-    { "file": "index.html", "title": "首页", "icon": "🏠", "desc": "集合说明与入口" },
-    { "file": "net.html", "title": "联网测试", "icon": "🌐", "desc": "fetch / XHR 绕过 CORS" },
-    { "file": "todo.html", "title": "待办清单", "icon": "✅", "desc": "localStorage · 离线保存" },
-    { "file": "calc.html", "title": "计算器", "icon": "🧮", "desc": "快速算数" },
-    { "file": "about.html", "title": "关于", "icon": "ℹ️", "desc": "环境信息与 JS 桥接" }
+    {
+      "file": "index.html",
+      "title": "首页",
+      "icon": "🏠",
+      "desc": "集合说明与入口"
+    },
+    {
+      "file": "tieba.html",
+      "title": "贴吧",
+      "icon": "📮",
+      "desc": "免登录看帖 · 热议 · 吧搜索"
+    },
+    {
+      "file": "net.html",
+      "title": "联网测试",
+      "icon": "🌐",
+      "desc": "fetch / XHR 绕过 CORS"
+    },
+    {
+      "file": "todo.html",
+      "title": "待办清单",
+      "icon": "✅",
+      "desc": "localStorage · 离线保存"
+    },
+    {
+      "file": "calc.html",
+      "title": "计算器",
+      "icon": "🧮",
+      "desc": "快速算数"
+    },
+    {
+      "file": "about.html",
+      "title": "关于",
+      "icon": "ℹ️",
+      "desc": "环境信息与 JS 桥接"
+    }
   ]
 }
