@@ -1,68 +1,53 @@
 package com.htmlhub.app;
 
+import android.app.Activity;
+import android.app.AlertDialog;
+import android.content.ClipData;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
-import android.view.Menu;
-import android.view.MenuItem;
+import android.os.Handler;
+import android.os.Looper;
 import android.view.View;
+import android.widget.ListView;
 import android.widget.TextView;
 import android.widget.Toast;
-
-import androidx.activity.result.ActivityResultLauncher;
-import androidx.activity.result.contract.ActivityResultContracts;
-import androidx.annotation.NonNull;
-import androidx.appcompat.app.AlertDialog;
-import androidx.appcompat.app.AppCompatActivity;
-import androidx.recyclerview.widget.LinearLayoutManager;
-import androidx.recyclerview.widget.RecyclerView;
-
-import com.google.android.material.appbar.MaterialToolbar;
 
 import java.util.ArrayList;
 import java.util.List;
 
-public class MainActivity extends AppCompatActivity {
+public class MainActivity extends Activity {
 
-    private RecyclerView list;
+    private static final int REQ_FILES = 1001;
+    private static final int REQ_TREE = 1002;
+
+    private ListView list;
     private View empty;
     private TextView count;
-    private PageAdapter adapter;
+    private PageListAdapter adapter;
+    private final Handler main = new Handler(Looper.getMainLooper());
 
     private interface ImportTask {
         int run() throws Exception;
     }
-
-    private final ActivityResultLauncher<String[]> pickFiles =
-            registerForActivityResult(new ActivityResultContracts.OpenMultipleDocuments(), uris -> {
-                if (uris == null || uris.isEmpty()) return;
-                final List<Uri> picked = new ArrayList<>(uris);
-                doImport(() -> LocalStore.importUris(MainActivity.this, picked));
-            });
-
-    private final ActivityResultLauncher<Uri> pickTree =
-            registerForActivityResult(new ActivityResultContracts.OpenDocumentTree(), uri -> {
-                if (uri == null) return;
-                doImport(() -> LocalStore.importTree(MainActivity.this, uri));
-            });
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
 
-        MaterialToolbar toolbar = findViewById(R.id.toolbar);
-        setSupportActionBar(toolbar);
-
         empty = findViewById(R.id.empty);
         count = findViewById(R.id.count);
-        count.setText(R.string.loading);
-
         list = findViewById(R.id.list);
-        list.setLayoutManager(new LinearLayoutManager(this));
 
-        adapter = new PageAdapter(page -> open(page), page -> onLongPress(page));
+        adapter = new PageListAdapter();
         list.setAdapter(adapter);
+        list.setOnItemClickListener((parent, view, position, id) -> open(adapter.getItem(position)));
+        list.setOnItemLongClickListener((parent, view, position, id) -> {
+            onLongPress(adapter.getItem(position));
+            return true;
+        });
+        findViewById(R.id.btn_import).setOnClickListener(v -> showImportDialog());
 
         loadPages();
     }
@@ -70,11 +55,11 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onResume() {
         super.onResume();
-        if (adapter != null && adapter.getItemCount() > 0) loadPages();
+        if (adapter != null && adapter.getCount() > 0) loadPages();
     }
 
     private void open(Page page) {
-        Intent i = new Intent(MainActivity.this, WebActivity.class);
+        Intent i = new Intent(this, WebActivity.class);
         i.putExtra(WebActivity.EXTRA_SOURCE, page.source);
         i.putExtra(WebActivity.EXTRA_FILE, page.file);
         i.putExtra(WebActivity.EXTRA_TITLE, page.title);
@@ -94,33 +79,48 @@ public class MainActivity extends AppCompatActivity {
                 .show();
     }
 
-    @Override
-    public boolean onCreateOptionsMenu(Menu menu) {
-        getMenuInflater().inflate(R.menu.menu_main, menu);
-        return true;
-    }
-
-    @Override
-    public boolean onOptionsItemSelected(@NonNull MenuItem item) {
-        if (item.getItemId() == R.id.action_import) {
-            showImportDialog();
-            return true;
-        }
-        return super.onOptionsItemSelected(item);
-    }
-
     private void showImportDialog() {
         String[] items = {getString(R.string.import_files), getString(R.string.import_folder_hint)};
         new AlertDialog.Builder(this)
                 .setTitle(R.string.import_title)
                 .setItems(items, (d, which) -> {
                     if (which == 0) {
-                        pickFiles.launch(new String[]{"*/*"});
+                        Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+                        i.addCategory(Intent.CATEGORY_OPENABLE);
+                        i.setType("*/*");
+                        i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
+                        i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                        startActivityForResult(i, REQ_FILES);
                     } else {
-                        pickTree.launch(null);
+                        Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
+                        i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION
+                                | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
+                        startActivityForResult(i, REQ_TREE);
                     }
                 })
                 .show();
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (resultCode != RESULT_OK || data == null) return;
+
+        if (requestCode == REQ_FILES) {
+            List<Uri> uris = new ArrayList<>();
+            ClipData clip = data.getClipData();
+            if (clip != null) {
+                for (int i = 0; i < clip.getItemCount(); i++) uris.add(clip.getItemAt(i).getUri());
+            } else if (data.getData() != null) {
+                uris.add(data.getData());
+            }
+            if (uris.isEmpty()) return;
+            doImport(() -> LocalStore.importUris(this, uris));
+        } else if (requestCode == REQ_TREE) {
+            Uri uri = data.getData();
+            if (uri == null) return;
+            doImport(() -> LocalStore.importTree(this, uri));
+        }
     }
 
     private void doImport(final ImportTask task) {
@@ -134,15 +134,13 @@ public class MainActivity extends AppCompatActivity {
                 msg = getString(R.string.import_failed, String.valueOf(e.getMessage()));
             }
             final String text = msg;
-            runOnUiThread(() -> {
-                if (isFinishing() || isDestroyed()) return;
-                Toast.makeText(MainActivity.this, text, Toast.LENGTH_LONG).show();
+            main.post(() -> {
+                Toast.makeText(this, text, Toast.LENGTH_LONG).show();
                 loadPages();
             });
         }, "page-import").start();
     }
 
-    /** 扫描可能较慢，放后台线程。 */
     private void loadPages() {
         new Thread(() -> {
             final List<Page> local = LocalStore.list(getApplicationContext());
@@ -150,7 +148,7 @@ public class MainActivity extends AppCompatActivity {
             final List<Page> all = new ArrayList<>();
             all.addAll(local);
             all.addAll(assets);
-            runOnUiThread(() -> {
+            main.post(() -> {
                 if (isFinishing() || isDestroyed()) return;
                 adapter.submit(all);
                 empty.setVisibility(all.isEmpty() ? View.VISIBLE : View.GONE);

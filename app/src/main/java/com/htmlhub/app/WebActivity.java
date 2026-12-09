@@ -1,36 +1,33 @@
 package com.htmlhub.app;
 
 import android.annotation.SuppressLint;
+import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
+import android.graphics.Bitmap;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.util.Log;
-import android.view.Menu;
-import android.view.MenuItem;
 import android.view.View;
 import android.webkit.ConsoleMessage;
 import android.webkit.CookieManager;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebChromeClient;
+import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
+import android.webkit.WebViewClient;
 import android.widget.ProgressBar;
+import android.widget.TextView;
 import android.widget.Toast;
 
-import androidx.activity.OnBackPressedCallback;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.appcompat.app.AppCompatActivity;
-import androidx.webkit.WebResourceErrorCompat;
 import androidx.webkit.WebViewAssetLoader;
-import androidx.webkit.WebViewClientCompat;
-
-import com.google.android.material.appbar.MaterialToolbar;
 
 import org.json.JSONObject;
 
@@ -40,36 +37,29 @@ import java.io.File;
 import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.OutputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
 import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
-import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Locale;
-import java.util.concurrent.TimeUnit;
-
-import okhttp3.Call;
-import okhttp3.Callback;
-import okhttp3.Cookie;
-import okhttp3.CookieJar;
-import okhttp3.HttpUrl;
-import okhttp3.MediaType;
-import okhttp3.OkHttpClient;
-import okhttp3.Request;
-import okhttp3.RequestBody;
-import okhttp3.Response;
+import java.util.Map;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 /**
- * 通用本地 HTML 浏览器。
+ * 通用本地 HTML 浏览器（原生控件版，无 AppCompat / Material / OkHttp）。
  *
  * 页面来源：
  * - 内置：https://appassets.androidplatform.net/assets/web/xxx.html
  * - 导入：https://appassets.androidplatform.net/local/xxx.html
  *
- * 两种来源都走 WebViewAssetLoader 的虚拟域名，避免 file:// 下的 fetch / ESM / CORS 限制；
- * HTML 响应会被插入一行 /assets/web/_hub_shim.js，把页面里的跨域 fetch / XHR 转到原生 OkHttp。
+ * HTML 响应会被插入一行 /assets/web/_hub_shim.js，把页面里的跨域 fetch / XHR 转到
+ * 原生 HttpURLConnection（原生请求不受 CORS 约束）。
  */
-public class WebActivity extends AppCompatActivity {
+public class WebActivity extends Activity {
 
     public static final String EXTRA_FILE = "extra_file";
     public static final String EXTRA_TITLE = "extra_title";
@@ -81,15 +71,15 @@ public class WebActivity extends AppCompatActivity {
     private static final String LOCAL_URL = "https://" + HOST + "/local/";
     private static final int MAX_BODY = 8 * 1024 * 1024;
 
-    /** 注入到每个页面的第一行脚本（外链，不破坏 HTML 结构）。 */
     private static final String SHIM_TAG =
             "<script src=\"/assets/web/_hub_shim.js\" charset=\"utf-8\"></script>";
 
     private WebView webView;
     private ProgressBar progress;
+    private TextView titleView;
     private WebViewAssetLoader assetLoader;
-    private OkHttpClient http;
     private final Handler main = new Handler(Looper.getMainLooper());
+    private final ExecutorService pool = Executors.newFixedThreadPool(3);
     private boolean errorShown = false;
 
     @SuppressLint({"SetJavaScriptEnabled", "AddJavascriptInterface"})
@@ -98,26 +88,22 @@ public class WebActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_web);
 
-        MaterialToolbar toolbar = findViewById(R.id.toolbar);
-        setSupportActionBar(toolbar);
-        if (getSupportActionBar() != null) {
-            getSupportActionBar().setDisplayHomeAsUpEnabled(true);
-            String title = getIntent().getStringExtra(EXTRA_TITLE);
-            if (title != null && !title.isEmpty()) getSupportActionBar().setTitle(title);
-        }
-        toolbar.setNavigationOnClickListener(v -> finish());
-
+        titleView = findViewById(R.id.title);
         progress = findViewById(R.id.progress);
         webView = findViewById(R.id.webview);
 
-        http = new OkHttpClient.Builder()
-                .connectTimeout(15, TimeUnit.SECONDS)
-                .readTimeout(45, TimeUnit.SECONDS)
-                .writeTimeout(45, TimeUnit.SECONDS)
-                .followRedirects(true)
-                .retryOnConnectionFailure(true)
-                .cookieJar(new WebCookieJar())
-                .build();
+        String title = getIntent().getStringExtra(EXTRA_TITLE);
+        if (title != null && !title.isEmpty()) titleView.setText(title);
+
+        findViewById(R.id.btn_back).setOnClickListener(v -> finish());
+        findViewById(R.id.btn_refresh).setOnClickListener(v -> {
+            errorShown = false;
+            webView.reload();
+        });
+        findViewById(R.id.btn_browser).setOnClickListener(v -> {
+            String url = webView.getUrl();
+            if (url != null) openExternal(Uri.parse(url));
+        });
 
         assetLoader = new WebViewAssetLoader.Builder()
                 .setDomain(HOST)
@@ -138,11 +124,11 @@ public class WebActivity extends AppCompatActivity {
         s.setMediaPlaybackRequiresUserGesture(false);
         s.setCacheMode(WebSettings.LOAD_DEFAULT);
         s.setMixedContentMode(WebSettings.MIXED_CONTENT_ALWAYS_ALLOW);
-        s.setUserAgentString(s.getUserAgentString() + " HTMLHub/1.4");
+        s.setUserAgentString(s.getUserAgentString() + " HTMLHub/1.6");
 
         webView.addJavascriptInterface(new Bridge(), "Android");
 
-        webView.setWebViewClient(new WebViewClientCompat() {
+        webView.setWebViewClient(new WebViewClient() {
             @Override
             public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
                 WebResourceResponse resp = assetLoader.shouldInterceptRequest(request.getUrl());
@@ -153,7 +139,7 @@ public class WebActivity extends AppCompatActivity {
             }
 
             @Override
-            public boolean shouldOverrideUrlLoading(@NonNull WebView view, @NonNull WebResourceRequest request) {
+            public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 Uri uri = request.getUrl();
                 if (HOST.equals(uri.getHost())) return false;
                 openExternal(uri);
@@ -161,7 +147,7 @@ public class WebActivity extends AppCompatActivity {
             }
 
             @Override
-            public void onPageStarted(WebView view, String url, android.graphics.Bitmap favicon) {
+            public void onPageStarted(WebView view, String url, Bitmap favicon) {
                 super.onPageStarted(view, url, favicon);
                 if (url != null && !url.startsWith("data:")) errorShown = false;
             }
@@ -181,8 +167,7 @@ public class WebActivity extends AppCompatActivity {
             }
 
             @Override
-            public void onReceivedError(@NonNull WebView view, @NonNull WebResourceRequest request,
-                                        @NonNull WebResourceErrorCompat error) {
+            public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
                 Log.e(TAG, "onReceivedError " + request.getUrl() + " -> "
                         + error.getErrorCode() + " " + error.getDescription());
                 if (request.isForMainFrame()) {
@@ -192,8 +177,8 @@ public class WebActivity extends AppCompatActivity {
             }
 
             @Override
-            public void onReceivedHttpError(@NonNull WebView view, @NonNull WebResourceRequest request,
-                                            @NonNull WebResourceResponse errorResponse) {
+            public void onReceivedHttpError(WebView view, WebResourceRequest request,
+                                            WebResourceResponse errorResponse) {
                 Log.e(TAG, "onReceivedHttpError " + request.getUrl() + " -> "
                         + errorResponse.getStatusCode());
                 if (request.isForMainFrame()) {
@@ -211,17 +196,9 @@ public class WebActivity extends AppCompatActivity {
             }
 
             @Override
-            public boolean onConsoleMessage(@NonNull ConsoleMessage msg) {
+            public boolean onConsoleMessage(ConsoleMessage msg) {
                 Log.w(TAG, "console " + msg.message() + " @ " + msg.sourceId() + ":" + msg.lineNumber());
                 return true;
-            }
-        });
-
-        getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
-            @Override
-            public void handleOnBackPressed() {
-                if (webView != null && webView.canGoBack()) webView.goBack();
-                else finish();
             }
         });
 
@@ -234,25 +211,9 @@ public class WebActivity extends AppCompatActivity {
     }
 
     @Override
-    public boolean onCreateOptionsMenu(Menu menu) {
-        getMenuInflater().inflate(R.menu.menu_web, menu);
-        return true;
-    }
-
-    @Override
-    public boolean onOptionsItemSelected(@NonNull MenuItem item) {
-        int id = item.getItemId();
-        if (id == R.id.action_refresh) {
-            errorShown = false;
-            webView.reload();
-            return true;
-        }
-        if (id == R.id.action_browser) {
-            String url = webView.getUrl();
-            if (url != null) openExternal(Uri.parse(url));
-            return true;
-        }
-        return super.onOptionsItemSelected(item);
+    public void onBackPressed() {
+        if (webView != null && webView.canGoBack()) webView.goBack();
+        else super.onBackPressed();
     }
 
     private void openExternal(Uri uri) {
@@ -281,7 +242,7 @@ public class WebActivity extends AppCompatActivity {
                 + "<div style=\"font-size:13px;word-break:break-all;color:#cbd5e1\">"
                 + esc(detail) + "</div>"
                 + "<div style=\"margin-top:24px;font-size:12px;color:#64748b;line-height:1.8\">"
-                + "可以试试：返回首页重新导入 / 右上角菜单刷新 / 用浏览器打开对照</div>"
+                + "可以试试：返回首页重新导入 / 右上角刷新 / 用浏览器打开对照</div>"
                 + "</body>";
         webView.loadDataWithBaseURL(null, html, "text/html", "UTF-8", null);
     }
@@ -293,7 +254,8 @@ public class WebActivity extends AppCompatActivity {
 
     @Override
     protected void onDestroy() {
-        if (main != null) main.removeCallbacksAndMessages(null);
+        main.removeCallbacksAndMessages(null);
+        pool.shutdownNow();
         if (webView != null) {
             webView.setWebChromeClient(null);
             webView.destroy();
@@ -330,7 +292,6 @@ public class WebActivity extends AppCompatActivity {
                     }
                 }
                 if (!f.isFile()) {
-                    // 兜底：按文件名在导入目录里找（应对子目录 / 编码差异）
                     String name = path.contains("/") ? path.substring(path.lastIndexOf('/') + 1) : path;
                     f = findByName(root, Uri.decode(name), 0);
                 }
@@ -468,12 +429,6 @@ public class WebActivity extends AppCompatActivity {
         return tag + html;
     }
 
-    private String readAssetText(String path) throws IOException {
-        try (InputStream in = getAssets().open(path)) {
-            return new String(readAllBytes(in), StandardCharsets.UTF_8);
-        }
-    }
-
     private static byte[] readAllBytes(InputStream in) throws IOException {
         ByteArrayOutputStream bo = new ByteArrayOutputStream();
         byte[] buf = new byte[8192];
@@ -482,17 +437,26 @@ public class WebActivity extends AppCompatActivity {
         return bo.toByteArray();
     }
 
+    private static String readAll(InputStream in) throws IOException {
+        return new String(readAllBytes(in), StandardCharsets.UTF_8);
+    }
+
     /* ------------------------------------------------------------------ */
-    /* 网络桥：页面 JS <-> 原生 OkHttp                                       */
+    /* 网络桥：页面 JS <-> 原生 HttpURLConnection                            */
     /* ------------------------------------------------------------------ */
 
     private void postResult(final String id, final boolean ok, final int status,
-                            final String headersJson, final String body, final String err) {
+                            final String contentType, final String body, final String err) {
+        JSONObject h = new JSONObject();
+        try {
+            if (contentType != null) h.put("content-type", contentType);
+        } catch (Exception ignored) {
+        }
         String js = "__hubHttpCb("
                 + JSONObject.quote(id == null ? "" : id) + ","
                 + (ok ? "true" : "false") + ","
                 + status + ","
-                + JSONObject.quote(headersJson == null ? "{}" : headersJson) + ","
+                + JSONObject.quote(h.toString()) + ","
                 + JSONObject.quote(body == null ? "" : body) + ","
                 + JSONObject.quote(err == null ? "" : err) + ")";
         main.post(() -> {
@@ -502,6 +466,78 @@ public class WebActivity extends AppCompatActivity {
                     w.evaluateJavascript(js, null);
                 } catch (Exception ignored) {
                 }
+            }
+        });
+    }
+
+    private void doRequest(final String id, final String urlStr, final String method,
+                           final String headersJson, final String body) {
+        pool.execute(() -> {
+            HttpURLConnection conn = null;
+            try {
+                URL url = new URL(urlStr);
+                conn = (HttpURLConnection) url.openConnection();
+                conn.setConnectTimeout(15000);
+                conn.setReadTimeout(45000);
+                conn.setInstanceFollowRedirects(true);
+                conn.setRequestProperty("User-Agent",
+                        "Mozilla/5.0 (Linux; Android) HTMLHub/1.6");
+
+                String contentType = "application/json; charset=utf-8";
+                if (headersJson != null && !headersJson.isEmpty()) {
+                    JSONObject h = new JSONObject(headersJson);
+                    Iterator<String> keys = h.keys();
+                    while (keys.hasNext()) {
+                        String k = keys.next();
+                        String v = h.optString(k, "");
+                        if ("content-type".equalsIgnoreCase(k)) contentType = v;
+                        try {
+                            conn.setRequestProperty(k, v);
+                        } catch (Exception ignored) {
+                        }
+                    }
+                }
+                String cookies = CookieManager.getInstance().getCookie(urlStr);
+                if (cookies != null) conn.setRequestProperty("Cookie", cookies);
+
+                conn.setRequestMethod(method);
+
+                boolean needBody = !"GET".equals(method) && !"HEAD".equals(method);
+                if (needBody) {
+                    byte[] data = (body == null ? "" : body).getBytes(StandardCharsets.UTF_8);
+                    conn.setDoOutput(true);
+                    conn.setRequestProperty("Content-Type", contentType);
+                    conn.setFixedLengthStreamingMode(data.length);
+                    try (OutputStream os = conn.getOutputStream()) {
+                        os.write(data);
+                    }
+                } else {
+                    conn.connect();
+                }
+
+                int code = conn.getResponseCode();
+                InputStream is = code >= 400 ? conn.getErrorStream() : conn.getInputStream();
+                String text = is == null ? "" : readAll(is);
+                if (text.length() > MAX_BODY) text = text.substring(0, MAX_BODY);
+
+                Map<String, List<String>> fields = conn.getHeaderFields();
+                for (Map.Entry<String, List<String>> e : fields.entrySet()) {
+                    if (e.getKey() != null && "Set-Cookie".equalsIgnoreCase(e.getKey())) {
+                        for (String c : e.getValue()) {
+                            try {
+                                CookieManager.getInstance().setCookie(urlStr, c);
+                            } catch (Exception ignored) {
+                            }
+                        }
+                    }
+                }
+                CookieManager.getInstance().flush();
+
+                postResult(id, true, code, conn.getContentType(), text, "");
+            } catch (Exception e) {
+                postResult(id, false, 0, null, null, String.valueOf(e.getMessage()));
+            } finally {
+                if (conn != null) conn.disconnect();
             }
         });
     }
@@ -527,113 +563,19 @@ public class WebActivity extends AppCompatActivity {
 
         @JavascriptInterface
         public String appVersion() {
-            return "1.4";
+            return "1.6";
         }
 
         @JavascriptInterface
         public void request(final String id, final String url, final String method,
                             final String headersJson, final String body) {
-            HttpUrl parsed = HttpUrl.parse(url == null ? "" : url);
-            if (parsed == null) {
-                postResult(id, false, 0, "{}", "", "无效地址：" + url);
-                return;
-            }
             String m = (method == null || method.isEmpty())
                     ? "GET" : method.toUpperCase(Locale.ROOT);
-
-            Request.Builder rb = new Request.Builder()
-                    .url(parsed)
-                    .header("User-Agent", "Mozilla/5.0 (Linux; Android) HTMLHub/1.4");
-
-            String contentType = "application/json; charset=utf-8";
-            try {
-                if (headersJson != null && !headersJson.isEmpty()) {
-                    JSONObject h = new JSONObject(headersJson);
-                    Iterator<String> keys = h.keys();
-                    while (keys.hasNext()) {
-                        String k = keys.next();
-                        String v = h.optString(k, "");
-                        if ("content-type".equalsIgnoreCase(k)) contentType = v;
-                        try {
-                            rb.header(k, v);
-                        } catch (IllegalArgumentException ignored) {
-                        }
-                    }
-                }
-            } catch (Exception ignored) {
-            }
-
-            RequestBody reqBody = null;
-            if (!"GET".equals(m) && !"HEAD".equals(m)) {
-                MediaType mt = MediaType.parse(contentType);
-                reqBody = RequestBody.create(mt, body == null ? "" : body);
-            }
-            try {
-                rb.method(m, reqBody);
-            } catch (Exception e) {
-                postResult(id, false, 0, "{}", "", "不支持的方法：" + m);
+            if (url == null || url.isEmpty()) {
+                postResult(id, false, 0, null, null, "无效地址");
                 return;
             }
-
-            try {
-                http.newCall(rb.build()).enqueue(new Callback() {
-                    @Override
-                    public void onFailure(@NonNull Call call, @NonNull IOException e) {
-                        postResult(id, false, 0, "{}", "",
-                                e.getMessage() == null ? "网络错误" : e.getMessage());
-                    }
-
-                    @Override
-                    public void onResponse(@NonNull Call call, @NonNull Response response) {
-                        try {
-                            String text = response.body() == null ? "" : response.body().string();
-                            if (text.length() > MAX_BODY) text = text.substring(0, MAX_BODY);
-                            JSONObject h = new JSONObject();
-                            String ct = response.header("Content-Type");
-                            if (ct != null) h.put("content-type", ct);
-                            postResult(id, true, response.code(), h.toString(), text, "");
-                        } catch (Exception e) {
-                            postResult(id, false, response.code(), "{}", "",
-                                    String.valueOf(e.getMessage()));
-                        } finally {
-                            if (response.body() != null) response.body().close();
-                        }
-                    }
-                });
-            } catch (Exception e) {
-                postResult(id, false, 0, "{}", "", "网络错误");
-            }
-        }
-    }
-
-    static class WebCookieJar implements CookieJar {
-        private final CookieManager cm = CookieManager.getInstance();
-
-        @Override
-        public void saveFromResponse(HttpUrl url, List<Cookie> cookies) {
-            if (cookies == null) return;
-            for (Cookie c : cookies) {
-                try {
-                    cm.setCookie(url.toString(), c.toString());
-                } catch (Exception ignored) {
-                }
-            }
-            cm.flush();
-        }
-
-        @Override
-        public List<Cookie> loadForRequest(HttpUrl url) {
-            List<Cookie> out = new ArrayList<>();
-            try {
-                String raw = cm.getCookie(url.toString());
-                if (raw == null || raw.isEmpty()) return out;
-                for (String part : raw.split(";")) {
-                    Cookie c = Cookie.parse(url, part.trim());
-                    if (c != null) out.add(c);
-                }
-            } catch (Exception ignored) {
-            }
-            return out;
+            doRequest(id, url, m, headersJson, body);
         }
     }
 }

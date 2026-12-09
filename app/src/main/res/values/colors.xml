@@ -1,7 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="brand">#4F46E5</color>
-    <color name="brand_container">#E0E7FF</color>
-    <color name="brand_dark">#312E81</color>
+    <color name="bg">#F6F7FB</color>
+    <color name="card">#FFFFFF</color>
+    <color name="text">#14161C</color>
+    <color name="sub">#6B7280</color>
+    <color name="primary">#4F46E5</color>
+    <color name="line">#E5E7EF</color>
+    <color name="icon_bg">#E0E7FF</color>
+    <color name="pressed">#EEF0F7</color>
     <color name="ic_launcher_background">#4F46E5</color>
 </resources>

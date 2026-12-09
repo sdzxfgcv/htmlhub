@@ -5,8 +5,9 @@
     <string name="loading">正在扫描页面…</string>
     <string name="empty_hint">还没有页面\n点右上角「导入」选 html 文件或文件夹\n（APK 不需要重新打包）</string>
     <string name="no_app_handle">没有可打开该链接的应用：%1$s</string>
-    <string name="menu_refresh">刷新</string>
-    <string name="menu_browser">用浏览器打开</string>
+    <string name="btn_import">＋ 导入</string>
+    <string name="btn_refresh">刷新</string>
+    <string name="btn_browser">打开</string>
     <string name="import_title">导入</string>
     <string name="import_files">选择 html 文件（可多选）</string>
     <string name="import_folder_hint">选择文件夹（含 css/js/图片）</string>
