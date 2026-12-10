@@ -2,6 +2,9 @@
 -keepclassmembers class com.htmlhub.app.WebActivity$Bridge {
     public *;
 }
+-keepclassmembers class com.htmlhub.app.DlBridge {
+    public *;
+}
 -keepclassmembers class * {
     @android.webkit.JavascriptInterface <methods>;
 }

@@ -1,0 +1,274 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>多线程下载</title>
+<style>
+  :root{
+    --bg:#0f1116; --card:#181b23; --card2:#1f2330; --fg:#f2f4f8;
+    --sub:#9aa3b2; --brand:#818cf8; --line:#262b38; --ok:#34d399; --err:#f87171;
+  }
+  @media (prefers-color-scheme: light){
+    :root{ --bg:#f6f7fb; --card:#ffffff; --card2:#eef0f7; --fg:#14161c;
+           --sub:#6b7280; --brand:#4f46e5; --line:#e5e7ef; --ok:#059669; --err:#dc2626; }
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;background:var(--bg);color:var(--fg);
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif;
+    -webkit-font-smoothing:antialiased}
+  .wrap{padding:calc(18px + env(safe-area-inset-top)) 18px calc(28px + env(safe-area-inset-bottom));max-width:640px;margin:0 auto}
+  h1{font-size:21px;margin:0 0 6px;letter-spacing:-.01em}
+  .sub{color:var(--sub);font-size:12.5px;margin-bottom:16px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:12px}
+  label{display:block;font-size:12px;color:var(--sub);margin-bottom:7px}
+  input[type=text],select{width:100%;background:var(--card2);border:1px solid var(--line);
+    border-radius:12px;color:var(--fg);padding:11px 12px;font-size:14px;outline:none;
+    font-family:inherit}
+  input[type=text]:focus{border-color:var(--brand)}
+  input[type=range]{width:100%;accent-color:var(--brand);margin:4px 0 0}
+  .row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+  .row+.row{margin-top:13px}
+  .btns{display:grid;grid-template-columns:1fr 1fr 1fr;gap:9px;margin-top:15px}
+  button{border:0;border-radius:13px;padding:13px 8px;font-size:14.5px;font-weight:600;
+    color:#fff;background:var(--card2);color:var(--fg);font-family:inherit}
+  button:active{transform:scale(.985)}
+  button.primary{background:linear-gradient(135deg,#6366f1,#8b5cf6)}
+  button.danger{color:var(--err)}
+  button:disabled{opacity:.38}
+  .big{font-size:27px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+  .unit{font-size:13px;color:var(--sub);font-weight:400;margin-left:3px}
+  .bar{height:8px;background:var(--card2);border-radius:99px;overflow:hidden;margin:12px 0 9px}
+  .bar>i{display:block;height:100%;width:0;border-radius:99px;
+    background:linear-gradient(90deg,#6366f1,#34d399);transition:width .25s}
+  .meta{display:flex;justify-content:space-between;font-size:12px;color:var(--sub);
+    font-variant-numeric:tabular-nums}
+  .chips{display:flex;flex-wrap:wrap;gap:4px;margin-top:13px}
+  .chips i{width:9px;height:15px;border-radius:2px;background:var(--card2);transition:background .2s}
+  .chips i.run{background:var(--brand);animation:pulse 1s infinite alternate}
+  .chips i.ok{background:var(--ok)}
+  @keyframes pulse{from{opacity:.35}to{opacity:1}}
+  .stat{font-size:12px;color:var(--sub);margin-top:10px;min-height:17px;word-break:break-all;
+    font-variant-numeric:tabular-nums}
+  .stat.err{color:var(--err)} .stat.ok{color:var(--ok)}
+  .tag{display:inline-block;font-size:11px;padding:3px 9px;border-radius:99px;
+    background:var(--card2);color:var(--sub);margin-left:8px;vertical-align:3px;font-weight:500}
+  .tag.on{background:rgba(52,211,153,.16);color:var(--ok)}
+  .tag.off{background:rgba(248,113,113,.16);color:var(--err)}
+  .hint{font-size:11.5px;color:var(--sub);margin-top:9px;line-height:1.6}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>多线程下载 <span class="tag" id="stateTag">空闲</span></h1>
+  <div class="sub">Range 分片并发 · 断点续传 · 下载中可实时调速</div>
+
+  <div class="card">
+    <label>下载地址</label>
+    <input id="url" type="text" spellcheck="false" placeholder="https://...">
+    <div class="row" style="margin-top:14px">
+      <label style="margin:0">线程数</label>
+      <div style="font-variant-numeric:tabular-nums;font-weight:600" id="thLabel">16</div>
+    </div>
+    <input id="threads" type="range" min="1" max="32" value="16" step="1">
+    <div class="row" style="margin-top:13px">
+      <label style="margin:0">每片大小</label>
+      <div style="width:126px">
+        <select id="piece">
+          <option value="2097152">2 MB</option>
+          <option value="4194304">4 MB</option>
+          <option value="8388608" selected>8 MB</option>
+          <option value="16777216">16 MB</option>
+        </select>
+      </div>
+    </div>
+    <div class="hint">拖动线程滑块会立即生效；正在传输的分片不会中断，跑完才按新并发继续。</div>
+  </div>
+
+  <div class="card">
+    <div class="row">
+      <div>
+        <div class="big" id="pct">0<span class="unit">%</span></div>
+        <div class="meta" style="margin-top:3px"><span id="name">等待开始</span></div>
+      </div>
+      <div style="text-align:right">
+        <div class="big" id="spd">—<span class="unit">MB/s</span></div>
+        <div class="meta" style="margin-top:3px"><span id="eta">剩余 —</span></div>
+      </div>
+    </div>
+    <div class="bar"><i id="fill"></i></div>
+    <div class="meta"><span id="size">0 B / 0 B</span><span id="live">0 线程活跃</span></div>
+    <div class="chips" id="chips"></div>
+    <div class="stat" id="stat"></div>
+    <div class="btns">
+      <button class="primary" id="startBtn">开始</button>
+      <button id="pauseBtn" disabled>暂停</button>
+      <button class="danger" id="cancelBtn" disabled>取消</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const MB = 1024 * 1024;
+const bridge = window.AndroidDl || null;
+
+let taskId = -1, running = false, paused = false, total = 0;
+
+window.dl = {
+  onMeta(id, name, bytes, pieceCount) {
+    if (taskId !== -1 && id !== taskId) return;
+    total = bytes;
+    $('name').textContent = name || '未命名文件';
+    buildChips(bytes, pieceCount);
+    setSize(0, bytes);
+    $('stat').textContent = '开始下载…';
+  },
+  onProgress(id, done, bytes, bps, active) {
+    if (taskId !== -1 && id !== taskId) return;
+    total = bytes > 0 ? bytes : total;
+    const p = total > 0 ? done / total * 100 : 0;
+    $('pct').innerHTML = p.toFixed(1) + '<span class="unit">%</span>';
+    $('fill').style.width = Math.min(100, p) + '%';
+    $('spd').innerHTML = (bps ? (bps / MB).toFixed(2) : '—') + '<span class="unit">MB/s</span>';
+    $('live').textContent = active + ' 线程活跃';
+    setSize(done, total);
+    $('eta').textContent = etaText(done, total, bps);
+    paintChips(done, total);
+  },
+  onDone(id, path) {
+    if (taskId !== -1 && id !== taskId) return;
+    $('fill').style.width = '100%';
+    $('pct').innerHTML = '100<span class="unit">%</span>';
+    $('stat').className = 'stat';
+    $('stat').textContent = '下载完成，正在保存到「下载」…';
+  },
+  onExported(id, path) {
+    if (taskId !== -1 && id !== taskId) return;
+    running = false; paused = false;
+    tag('已完成', 'on');
+    $('stat').className = 'stat ok';
+    $('stat').textContent = '已保存：' + path;
+    $('startBtn').disabled = false;
+    $('pauseBtn').disabled = true;
+    $('cancelBtn').disabled = true;
+    $('piece').disabled = false;
+  },
+  onError(id, msg) {
+    if (taskId !== -1 && id !== taskId) return;
+    running = false;
+    tag('出错', 'off');
+    $('stat').className = 'stat err';
+    $('stat').textContent = '出错：' + msg;
+    $('startBtn').disabled = false;
+    $('pauseBtn').disabled = true;
+    $('cancelBtn').disabled = true;
+    $('piece').disabled = false;
+  }
+};
+
+$('threads').oninput = e => {
+  const n = +e.target.value;
+  $('thLabel').textContent = n;
+  if (running && bridge && taskId > 0) {
+    try { bridge.setThreads(taskId, n); } catch (err) {}
+  }
+};
+
+$('startBtn').onclick = () => {
+  const url = $('url').value.trim();
+  if (!url) { flash('请先填下载地址'); return; }
+  if (running) return;
+  if (!bridge) { flash('当前不在 App 内，无法下载'); return; }
+
+  running = true; paused = false;
+  tag('下载中', 'on');
+  $('stat').className = 'stat';
+  $('stat').textContent = '正在探测文件大小…';
+  $('startBtn').disabled = true;
+  $('pauseBtn').disabled = false;
+  $('cancelBtn').disabled = false;
+  $('pauseBtn').textContent = '暂停';
+  $('piece').disabled = true;
+
+  taskId = bridge.start(JSON.stringify({
+    url: url,
+    threads: +$('threads').value,
+    pieceSize: +$('piece').value
+  }));
+
+  if (taskId < 0) {
+    running = false;
+    $('startBtn').disabled = false;
+    $('pauseBtn').disabled = true;
+    $('cancelBtn').disabled = true;
+    $('piece').disabled = false;
+  }
+};
+
+$('pauseBtn').onclick = () => {
+  if (!running) return;
+  paused = !paused;
+  $('pauseBtn').textContent = paused ? '继续' : '暂停';
+  tag(paused ? '已暂停' : '下载中', paused ? '' : 'on');
+  if (bridge && taskId > 0) (paused ? bridge.pause(taskId) : bridge.resume(taskId));
+};
+
+$('cancelBtn').onclick = () => {
+  if (!running) return;
+  running = false; paused = false;
+  tag('已取消', 'off');
+  $('stat').className = 'stat';
+  $('stat').textContent = '已取消，临时分片已清理';
+  $('startBtn').disabled = false;
+  $('pauseBtn').disabled = true;
+  $('cancelBtn').disabled = true;
+  $('piece').disabled = false;
+  if (bridge && taskId > 0) bridge.cancel(taskId);
+};
+
+function tag(text, cls) {
+  const t = $('stateTag');
+  t.textContent = text;
+  t.className = 'tag' + (cls ? ' ' + cls : '');
+}
+function buildChips(bytes, pieceCount) {
+  const box = $('chips'); box.innerHTML = '';
+  if (!(bytes > 0)) return;
+  const n = pieceCount > 0 ? pieceCount : Math.ceil(bytes / (8 * MB));
+  const show = Math.min(n, 160);
+  for (let i = 0; i < show; i++) box.appendChild(document.createElement('i'));
+}
+function paintChips(done, bytes) {
+  const box = $('chips'); const n = box.children.length;
+  if (!n || !(bytes > 0)) return;
+  const dp = done / (bytes / n);
+  for (let i = 0; i < n; i++) {
+    const f = dp - i;
+    box.children[i].className = f >= 1 ? 'ok' : f > 0 ? 'run' : '';
+  }
+}
+function setSize(done, bytes) {
+  $('size').textContent = fmt(done) + ' / ' + (bytes > 0 ? fmt(bytes) : '未知');
+}
+function fmt(b) {
+  if (b < 1024) return b + ' B';
+  if (b < MB) return (b / 1024).toFixed(1) + ' KB';
+  if (b < 1024 * MB) return (b / MB).toFixed(1) + ' MB';
+  return (b / 1024 / MB).toFixed(2) + ' GB';
+}
+function etaText(done, bytes, bps) {
+  if (!bytes || !bps) return '剩余 —';
+  const s = (bytes - done) / bps;
+  if (!isFinite(s) || s < 0) return '剩余 —';
+  if (s < 60) return '剩余 ' + Math.ceil(s) + ' 秒';
+  if (s < 3600) return '剩余 ' + Math.ceil(s / 60) + ' 分';
+  return '剩余 ' + (s / 3600).toFixed(1) + ' 小时';
+}
+function flash(msg) {
+  $('stat').className = 'stat err';
+  $('stat').textContent = msg;
+}
+</script>
+</body>
+</html>
