@@ -76,8 +76,8 @@ public class DlBridge {
 
             File dir = resolveDir(o.optString("dir", null));
             RangeDownloader.Config c = new RangeDownloader.Config(url, new File(dir, name));
-            c.threads = o.optInt("threads", 16);
-            long ps = o.optLong("pieceSize", 8L * 1024 * 1024);
+            c.threads = o.optInt("threads", 32);
+            long ps = o.optLong("pieceSize", 0);
             if (ps > 0) c.pieceSize = ps;
             if (o.has("fileName")) c.fileName = sanitize(o.optString("fileName", ""));
 

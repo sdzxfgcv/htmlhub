@@ -7,12 +7,6 @@
       "desc": "集合说明与入口"
     },
     {
-      "file": "download.html",
-      "title": "多线程下载",
-      "icon": "⬇️",
-      "desc": "Range 分片并发 · 断点续传"
-    },
-    {
       "file": "net.html",
       "title": "联网测试",
       "icon": "🌐",

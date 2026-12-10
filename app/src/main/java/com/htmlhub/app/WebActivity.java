@@ -124,7 +124,7 @@ public class WebActivity extends Activity {
         s.setMediaPlaybackRequiresUserGesture(false);
         s.setCacheMode(WebSettings.LOAD_DEFAULT);
         s.setMixedContentMode(WebSettings.MIXED_CONTENT_ALWAYS_ALLOW);
-        s.setUserAgentString(s.getUserAgentString() + " HTMLHub/1.8");
+        s.setUserAgentString(s.getUserAgentString() + " HTMLHub/1.9");
 
         webView.addJavascriptInterface(new Bridge(), "Android");
         // 多线程下载桥：页面通过 AndroidDl.start(json) 下发 Range 分片下载任务
